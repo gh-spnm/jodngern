@@ -214,7 +214,7 @@ td.n{text-align:right;font-family:var(--mono)}
 .sal-t{font-size:17px;font-weight:700;margin-top:2px}
 .sal-s{font-size:14px;opacity:.9;margin-top:2px}
 .srow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--trk)}
-.srow.dim{opacity:.55}
+.srow.dim>*:not(.sj){opacity:.55}
 .srow .sd{width:40px;text-align:center;font:600 15px var(--mono);flex:none}
 .srow.hot .sd{border:1.5px solid var(--acc);color:var(--acc);border-radius:10px;padding:4px 0}
 .srow .sd.box{border:1.5px dashed var(--ink);border-radius:10px;padding:4px 0;font:800 15px/1.2 var(--sans)}
@@ -351,8 +351,8 @@ const defWal=()=>[{id:'w0',name:'เงินสด',ic:'coins',col:'#4fb39a',ob
 const KW=[
 [/เงินเดือน|salary|wage/i,'เงินเดือน'],[/โบนัส|คอมมิชชั่น|bonus|commission/i,'โบนัส/คอมมิชชั่น'],[/ฟรีแลนซ์|freelance|งานเสริม|ค่าจ้าง/i,'ฟรีแลนซ์/งานเสริม'],[/ขายได้|ขายของ|selling|sales/i,'ขายของ'],[/ดอกเบี้ย|ปันผล|interest|dividend/i,'ดอกเบี้ย/ปันผล'],[/เงินคืน|refund|cashback|รับโอน|โอนเข้า/i,'เงินคืน/รับโอน'],
 [/ลงทุน|กองทุน|ssf|rmf|หุ้น|ออมทอง|ซื้อทอง|คริปโต|crypto|bitcoin|เงินออม|ฝากประจำ|dca/i,'ลงทุน/ออม'],
+[/กาแฟ|coffee|ลาเต้|latte|อเมริกาโน่|americano|คาปูชิโน่|cappuccino|มอคค่า|mocha|เอสเปรสโซ่|espresso|เฟรปเป้|frappe|มัทฉะ|matcha|โกโก้|โกโก|cocoa|ช[็๊่]?อ?[คก]โกแล[ตด]|chocolate|ชา(?:เย็น|ไทย|เขียว|นม|มะนาว|ดำ|ร้อน|พีช|ไข่มุก)|ชานม|tea|น้ำหวาน|น้ำแดง|น้ำเขียว|แดงโซดา|โซดา|soda|น้ำอัดลม|โค้ก|coke|เป๊ปซี่|pepsi|สไปรท์|แฟนต้า|นมสด|นมเย็น|นมชมพู|นมกล่อง|โอวัลติน|ovaltine|ไมโล|milo|น้ำส้ม|น้ำผลไม้|juice|สมูทตี้|smoothie|น้ำปั่น|น้ำเปล่า|น้ำดื่ม|เกลือแร่|ยาคูลท์|starbucks|amazon|อเมซอน|cafe|คาเฟ่|เครื่องดื่ม|drink|bubble|ไข่มุก/i,'กาแฟ/เครื่องดื่ม'],
 [/ข้าว|อาหาร|ก๋วยเตี๋ยว|ส้มตำ|หมูกระทะ|ชาบู|บุฟเฟ่|กับข้าว|มื้อ|ขนม|ผลไม้|กะเพรา|ซูชิ|ดินเนอร์|pizza|kfc|mcdonald|food|grabfood|lineman|foodpanda|restaurant|dining|ร้านอาหาร/i,'อาหาร'],
-[/กาแฟ|coffee|ลาเต้|อเมริกาโน่|ชานม|ชาเย็น|น้ำปั่น|starbucks|cafe|คาเฟ่|เครื่องดื่ม|drink|bubble/i,'กาแฟ/เครื่องดื่ม'],
 [/น้ำมัน|ปตท|ptt|shell|bangchak|บางจาก|fuel|petrol|ทางด่วน|ที่จอด|parking|ล้างรถ|ซ่อมรถ/i,'น้ำมัน/ค่ารถ'],
 [/bts|mrt|รถไฟ|แท็กซี่|taxi|grab|bolt|วิน|มอเตอร์ไซค์|รถเมล์|เรือ|transport|เดินทาง|ค่ารถ/i,'เดินทาง'],
 [/ค่าเช่า|ค่าห้อง|คอนโด|rent|ที่พัก|housing/i,'ค่าเช่า/ที่พัก'],
@@ -453,8 +453,11 @@ function migrate(j){const s=NEWS();if(!j||typeof j!=='object'||!j.months)return 
   (Array.isArray(j.rec)?j.rec:[]).forEach(r=>{if(r&&r.t!=='i'&&+r.a>0)s.subs.push({id:'s'+uid(),name:r.n||(s.cats.find(c=>c.id===r.c)||{}).name||'รายการประจำ',amt:+r.a,day:+r.day||1,f:'m',g:'other',on:r.off?0:1,c:r.c||''})})}
  if(Array.isArray(j.assets)&&j.assets.length)s.assets=j.assets;
  if(!s.assets.some(a=>a.k==='ef'))s.assets.unshift({id:'ef',k:'ef',name:'เงินสำรองฉุกเฉิน',bal:0});
- s.set={...s.set,...(j.set||{})};s.welcomed=j.welcomed||(Object.values(s.months).some(L=>L&&L.length)?1:0);s.rec=[];s.cv=4;return s}
-async function load(){let j;if(await IDB.open())j=await IDB.get('state');if(!j){try{j=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}}S=migrate(j);if(j&&(j.cv||0)<4)save()}
+ s.set={...s.set,...(j.set||{})};s.welcomed=j.welcomed||(Object.values(s.months).some(L=>L&&L.length)?1:0);s.rec=[];if((j.cv||0)<5)s._fixDrinks=1;s.cv=5;if(j.welcomeSubs)s.welcomeSubs=1;if(j.demo){s.demo=1;s.demoV=j.demoV||1}return s}
+async function load(){let j;if(await IDB.open())j=await IDB.get('state');if(!j){try{j=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}}S=migrate(j);
+ if(S._fixDrinks){delete S._fixDrinks;const other=S.cats.find(c=>c.t==='e'&&c.name==='รายจ่ายอื่นๆ'),drink=S.cats.find(c=>c.t==='e'&&c.name==='กาแฟ/เครื่องดื่ม');let n=0;
+  if(other&&drink)mapTx(t=>{if(t.t==='e'&&t.c===other.id&&t.n&&kwCat(t.n,'e')===drink){n++;return{...t,c:drink.id}}return t});if(n)setTimeout(()=>toast(`ย้าย ${n} รายการเครื่องดื่มจาก “อื่นๆ” ไปหมวดกาแฟ/เครื่องดื่มแล้ว`),800)}
+ if(j&&(j.cv||0)<5)save()}
 let svT=0;
 function writeNow(){svT=0;const data=JSON.parse(JSON.stringify(S));const ok=IDB.db&&IDB.set('state',data);if(!ok){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('พื้นที่เก็บข้อมูลเต็ม ลองสำรองแล้วลบข้อมูลเก่า')}}}
 function save(){clearTimeout(svT);svT=setTimeout(writeNow,150)}
@@ -518,6 +521,7 @@ function vHome(){
  const tL=monthTx(k).filter(t=>t.d===today()).sort(byNew),tNet=tL.reduce((a,t)=>a+(t.t==='i'?t.a:-t.a),0);
  const up=upcoming(45).slice(0,4),A=assetSum(),sv=savedThisMonth(),bd=bakDays();
  let h=`<div class="top"><div class="lbl">${dFull(today())}</div><div style="display:flex;gap:8px">${eyeBtn()}<a href="#settings" class="icb" aria-label="ตั้งค่า">${svg('gear','s')}</a></div></div>`;
+ if(S.demo)h+=`<div class="card banner" style="border-style:dashed">${svg('star')}<span class="tm"><b>กำลังดูข้อมูลตัวอย่าง 6 เดือน</b><br><span class="mut">ลองกดเล่นได้ทุกอย่าง ไม่ใช่ข้อมูลจริง</span></span><button class="btn sm" data-a="demoClear">ล้าง</button></div>`;
  if(!S.welcomed&&!hasData())h+=`<a href="#welcome" class="card banner" style="text-decoration:none;border-style:dashed">${svg('star')}<span class="tm"><b>เริ่มต้นใน 3 ขั้น</b><br><span class="mut">ตั้งค่ารายจ่ายประจำ ใส่ยอดเงินเก็บ แล้วจดรายการแรก</span></span>${svg('next','s')}</a>`;
  h+=`<section><div class="mut" style="font-size:15px">เดือนนี้ใช้ไปแล้ว</div><div class="hero">${B(s.sp)}</div>`;
  if(s.i>0){const p=clamp(s.e/s.i,0,1);
@@ -605,6 +609,7 @@ function vDetail(){
   <div class="chx">${ks.map((k,i)=>`<span style="${i===5?'color:var(--ink);font-weight:600':ms[i].e>ms[i].i&&ms[i].i>0?'color:var(--acc)':''}">${MS[+k.slice(5)-1]}</span>`).join('')}</div>
   ${isNow?`<p class="hint" style="margin-top:10px">${MS[+cur.slice(5)-1]} นับถึงวันนี้${restOfMonth().length?` ยังไม่รวม ${esc(restOfMonth()[0].s.name)} ที่ครบกำหนด${rel(restOfMonth()[0].d)}`:''}</p>`:''}</section>`;
  h+=`<div class="stats"><div class="stat"><small>เฉลี่ยต่อวัน</small><b>${B(Math.round(s.sp/Math.max(1,days)))}</b></div><div class="stat"><small>วันที่ใช้มากสุด</small><b>${maxD?dShort(maxD):'—'}</b></div><div class="stat"><small>ค่าประจำต่อเดือน</small><b>${B(monthlyFixed())}</b></div><div class="stat"><small>รายการจ่าย</small><b>${s.n}</b></div></div>
+ <button class="btn pri wide" data-a="askClaude" data-r="m">วิเคราะห์การเงิน</button>
  <button class="btn wide" data-a="expMonth">ส่งออกสรุปเดือนนี้ (Excel)</button>`;
  return h}
 
@@ -618,7 +623,7 @@ function vSubs(){
  else if(up.length)h+=`<section class="card banner">${svg('bell')}<div class="tm"><b>ถัดไป ${rel(up[0].d)} · ${esc(up[0].s.name)} ${B(up[0].s.amt)}</b>${restSum?`<div class="mut" style="font-size:14px">ก่อนสิ้นเดือนรวม ${B(restSum)}</div>`:''}</div></section>`;
  const mon=on.filter(s=>s.f==='m').map(s=>({s,d:subDateIn(s,k)})).sort((a,b)=>a.d.localeCompare(b.d)||b.s.amt-a.s.amt);
  if(mon.length)h+=`<section class="card" style="padding:6px 16px"><div class="lbl" style="padding:10px 0 4px">${ML[+k.slice(5)-1]}</div>${mon.map(({s,d})=>{const paid=subPaid(s,k),n=diffD(td,d),hotx=!paid&&n>=0&&n<=win,dim=(n<0||paid)&&!hotx;
-  return`<div class="srow${hotx?' hot':''}${dim?' dim':''}"><span class="sd">${+d.slice(8)}</span><button class="tm" data-a="subEdit" data-id="${esc(s.id)}"><span class="tn">${esc(s.name)}</span><span class="ts">${paid?`จดแล้ว ${B(paid.a)} ✓`:n>0&&n<=win?rel(d):n===0?'วันนี้':s.v?'ยอดไม่คงที่ · ราว':s.note?esc(s.note):n<0?'เลยวันมาแล้ว':rel(d)}</span></button><span class="sa">${money(s.amt)}</span>${paid||n<0?'':`<button class="sj" data-a="subRec" data-id="${esc(s.id)}">จด</button>`}</div>`}).join('')}<p class="hint" style="padding:10px 0 8px">รายการที่เลยวันแล้วเป็นสีจาง ไม่ได้แปลว่าจ่ายแล้ว${mon.some(x=>diffD(td,x.d)<0&&!subPaid(x.s,k))?' แตะชื่อเพื่อดูหรือจดย้อนหลังได้':''}</p></section>`;
+  return`<div class="srow${hotx?' hot':''}${dim?' dim':''}"><span class="sd">${+d.slice(8)}</span><button class="tm" data-a="subEdit" data-id="${esc(s.id)}"><span class="tn">${esc(s.name)}</span><span class="ts">${paid?`จดแล้ว ${B(paid.a)} ✓`:n>0&&n<=win?rel(d):n===0?'วันนี้':s.v?'ยอดไม่คงที่ · ราว':s.note?esc(s.note):n<0?'เลยวันมาแล้ว':rel(d)}</span></button><span class="sa">${money(s.amt)}</span>${paid?'':`<button class="sj" data-a="subRec" data-id="${esc(s.id)}">จด</button>`}</div>`}).join('')}<p class="hint" style="padding:10px 0 8px">รายการที่เลยวันแล้วเป็นสีจาง ไม่ได้แปลว่าจ่ายแล้ว ถ้าจ่ายแล้วแต่ยังไม่ได้จด กด “จด” ได้</p></section>`;
  const yr=on.filter(s=>s.f==='y').map(s=>({s,d:subNext(s,td)})).sort((a,b)=>a.d.localeCompare(b.d));
  if(yr.length){let peak=null;for(let i=0;i<12;i++){const kk=addM(k,i),v=fixedInMonth(kk);if(!peak||v>peak.v)peak={k:kk,v}}
   h+=`<section class="card" style="padding:14px 16px"><div class="lbl">รายปี</div>${yr.map(({s,d})=>{const n=diffD(td,d),near=n<=30&&!subPaid(s,d.slice(0,7));return`<div class="srow yr"><span class="sd box"><small>${MS[s.mo-1]}</small>${+d.slice(8)}</span><button class="tm" data-a="subEdit" data-id="${esc(s.id)}"><span class="tn" style="font-weight:600">${esc(s.name)}</span><span class="ts">${rel(d)} · เตือนก่อน 30 วัน</span></button><span class="sa" style="font-weight:500">${money(s.amt)}</span>${near?`<button class="sj" data-a="subRec" data-id="${esc(s.id)}">จด</button>`:''}</div>`}).join('')}
@@ -671,9 +676,11 @@ function vSettings(){const bd=bakDays(),nb=Object.keys(S.budgets).filter(k=>S.bu
   <button data-a="efEdit"><span>เป้าเงินสำรองฉุกเฉิน</span><span class="v">${S.set.efMonths} เดือน ›</span></button></div></div>
  <div class="group"><div class="gl">การแจ้งเตือนในแอพ</div><div class="set">${sw('nSub',`แสดงรายจ่ายประจำที่ใกล้ถึง`)}${sw('nBud','เตือนเมื่อใช้ถึง 80% ของงบ')}${sw('nBak','เตือนสำรองข้อมูลทุกเดือน')}</div><p class="hint" style="margin-top:8px">เตือนตอนเปิดแอพ เว็บแอพส่งแจ้งเตือนตอนปิดแอพไม่ได้</p></div>
  <div class="group"><div class="gl">ข้อมูล</div><div class="set">
+  <button data-a="askClaude"><span>วิเคราะห์การเงิน</span><span class="v">›</span></button>
   <button data-a="imp"><span>นำเข้าจากแอพอื่นหรือ Excel</span><span class="v">›</span></button>
   <button data-a="exp"><span>ส่งออก Excel / CSV</span><span class="v">›</span></button>
   <button data-a="restore"><span>กู้คืนจากไฟล์สำรอง</span><span class="v">›</span></button>
+  ${window.JDN_DEMO?`<button data-a="demoLoad"><span>ใส่ข้อมูลตัวอย่าง 6 เดือน</span><span class="v">›</span></button>`:''}
   <button data-a="wipe"><span class="warn">ลบข้อมูลทั้งหมด</span><span></span></button></div></div>
  <div class="group"><div class="gl">หน้าตา</div><div class="set"><div><span>ธีม</span><div class="seg" role="group" aria-label="ธีม" style="width:210px">${[['light','สว่าง'],['dark','มืด'],['auto','ตามระบบ']].map(([v,l])=>`<button data-a="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</div></div></div></div>
  <p class="hint" style="text-align:center">จดเงิน v2.0 · ข้อมูลอยู่ในเครื่องนี้ ไม่ส่งขึ้นเซิร์ฟเวอร์<br>${all().length} รายการ · ${Object.keys(S.months).filter(k=>S.months[k].length).length} เดือน</p>`}
@@ -876,7 +883,10 @@ const ACT={
  catMgr,budMgr,walMgr,catEdit:d=>editCat(S.cats.find(c=>c.id===d.id)),catNew:d=>editCat(null,d.t),
  walEdit:d=>editWal(S.wal.find(w=>w.id===d.id)),walNew:()=>editWal(null),walAdj:d=>editWal(S.wal.find(w=>w.id===d.id),1),
  efEdit,assetEdit:d=>editAsset(S.assets.find(a=>a.id===d.id)),assetNew:()=>editAsset(null),assetAdd,
+ askClaude:d=>openAsk(d.r),
  imp:()=>openImport(),exp:()=>openExport(),restore:()=>$('#fRestore').click(),wipe:()=>wipeAll(),backup:()=>doBackup(),expMonth:()=>exportXLSX(monthTx(cur),cur),
+ demoClear:()=>confirmBox('ล้างข้อมูลตัวอย่าง?','รายการตัวอย่างทั้งหมดจะถูกลบ แล้วเริ่มจากแอพเปล่า','ล้าง',()=>{S=NEWS();writeNow();try{localStorage.setItem('jdn-nodemo','1')}catch(e){}location.hash='#welcome';render();toast('ล้างข้อมูลตัวอย่างแล้ว')},1),
+ demoLoad:()=>confirmBox('ใส่ข้อมูลตัวอย่าง?','ข้อมูลที่มีอยู่ในหน้านี้จะถูกแทนด้วยข้อมูลตัวอย่าง 6 เดือน','ใส่ข้อมูล',()=>{S=NEWS();window.JDN_DEMO();cur=thisM();TX.sel=today();location.hash='#home';render();toast('ใส่ข้อมูลตัวอย่างแล้ว')},1),
  eye:()=>{HIDE=!HIDE;try{localStorage.setItem('jdn-hide',HIDE?'1':'0')}catch(e){}render();toast(HIDE?'ซ่อนยอดเงินแล้ว':'แสดงยอดเงินแล้ว')},
  theme:d=>setTheme(d.v),welcomeDone:()=>{S.welcomed=1;save();location.hash='#home'}};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!ACT[a.dataset.a])return;if(a.tagName==='BUTTON'||a.dataset.a!=='toToday')e.preventDefault();ACT[a.dataset.a](a.dataset,a,e)});
@@ -1009,12 +1019,59 @@ function restoreJSON(j){if(!j||j.app!=='jodngern'||typeof j.months!=='object'){t
  location.hash='#home';toast(`กู้คืนแล้ว ${L.length} รายการ${ns?` · รายจ่ายประจำ ${ns}`:''} (ข้ามที่มีอยู่แล้ว)`)}
 let CDL=null;try{if(window.claude&&window.claude.use)Promise.resolve(window.claude.use('downloads')).then(v=>{CDL=v}).catch(()=>{})}catch(e){}
 const webDL={async save(filename,data){
- if(CDL){try{if(data instanceof Blob)data=await data.arrayBuffer();await CDL.save({filename,data});return true}catch(e){if(!(e&&e.code==='declined'))toast('บันทึกไฟล์ไม่สำเร็จ');return false}}const type=/\.json$/.test(filename)?'application/json':/\.csv$/.test(filename)?'text/csv':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+ if(CDL){try{if(data instanceof Blob)data=await data.arrayBuffer();await CDL.save({filename,data});return true}catch(e){if(!(e&&e.code==='declined'))toast('บันทึกไฟล์ไม่สำเร็จ');return false}}const type=/\.json$/.test(filename)?'application/json':/\.(txt|md)$/.test(filename)?'text/plain;charset=utf-8':/\.csv$/.test(filename)?'text/csv':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
  const blob=data instanceof Blob?data:new Blob([data],{type});
  try{const f=new File([blob],filename,{type});if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:filename});return true}}catch(e){if(e&&e.name==='AbortError')return false}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);return true}};
 async function doBackup(){const data=JSON.stringify({app:'jodngern',v:3,exported:new Date().toISOString(),cats:S.cats,budgets:S.budgets,wal:S.wal,subs:S.subs,assets:S.assets,set:S.set,months:S.months});
  const ok=await webDL.save(`jodngern-backup-${today()}.json`,data);if(ok){S.lastBak=Date.now();save();render();toast('สำรองแล้ว เลือก “บันทึกไปยังไฟล์” › iCloud Drive เพื่อเก็บไว้')}}
+
+/* ---------- send to Claude: a self-describing text snapshot ---------- */
+const ASK_R=[['m','เดือนนี้',0],['3','3 เดือน',2],['6','6 เดือน',5],['a','ทั้งหมด',null]];
+function askRows(r){const x=ASK_R.find(a=>a[0]===r)||ASK_R[0];if(x[2]===null)return all();const from=addM(thisM(),-x[2])+'-01';return all().filter(t=>t.d>=from)}
+function csvCell(v){v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function askText(r,q,withRows){const L=askRows(r).sort((a,b)=>a.d.localeCompare(b.d)),x=ASK_R.find(a=>a[0]===r)||ASK_R[0],n=v=>money(v),now=new Date();
+ const first=L.length?L[0].d:today(),out=[];const P=s=>out.push(s);
+ P('# ข้อมูลจากแอพ "จดเงิน" สำหรับวิเคราะห์การเงิน');
+ P(`ส่งออกเมื่อ ${today()} ${pad(now.getHours())}:${pad(now.getMinutes())} · ช่วง ${x[1]} (${first} ถึง ${today()}) · หน่วยเป็นบาท (THB)`);
+ if(q)P('\n## คำถาม\n'+q);
+ P('\n## วิธีอ่านข้อมูลนี้');
+ P('- เป็นบัญชีรายรับรายจ่ายส่วนตัวที่ผู้ใช้จดเอง วันที่เป็นแบบ ปี-เดือน-วัน (ค.ศ.)');
+ P('- หมวดที่มีเครื่องหมาย [ออม] คือเงินที่ย้ายไปเก็บหรือลงทุน นับเป็นสินทรัพย์ ไม่ใช่ค่าใช้จ่าย');
+ P('- "รายจ่ายประจำ" เป็นแค่รายการเตือน แอพไม่ได้ลงรายการให้เอง รายการที่ผู้ใช้จดจากรายจ่ายประจำจะมีคำว่า (ค่าประจำ) ในช่องบันทึก');
+ P('- ช่วงที่ส่งมาอาจไม่ครบทุกรายการ ถ้าผู้ใช้ลืมจด');
+ const ks=[...new Set(L.map(t=>t.d.slice(0,7)))].sort();
+ P('\n## สรุปรายเดือน\n| เดือน | รายรับ | รายจ่าย (ไม่รวมออม) | ออม/ลงทุน | คงเหลือ | จำนวนรายการ |\n|---|---|---|---|---|---|');
+ ks.forEach(k=>{const s=stats(L.filter(t=>t.d.startsWith(k)));P(`| ${k}${k===thisM()?' (ยังไม่จบเดือน)':''} | ${n(s.i)} | ${n(s.sp)} | ${n(s.sv)} | ${n(s.i-s.e)} | ${L.filter(t=>t.d.startsWith(k)).length} |`)});
+ const bc={};L.forEach(t=>{const c=catOf(t.c),k=t.t+'|'+c.id;(bc[k]||(bc[k]={c,t:t.t,a:0,n:0})).a+=t.a;bc[k].n++});
+ P('\n## รวมตามหมวด (ทั้งช่วง)\n| หมวด | ประเภท | รวม | จำนวนรายการ | งบต่อเดือน |\n|---|---|---|---|---|');
+ Object.values(bc).sort((a,b)=>a.t.localeCompare(b.t)||b.a-a.a).forEach(v=>P(`| ${v.c.name}${v.c.inv?' [ออม]':''} | ${v.t==='i'?'รับ':'จ่าย'} | ${n(v.a)} | ${v.n} | ${S.budgets[v.c.id]?n(S.budgets[v.c.id]):'-'} |`));
+ const subs=subsOn();if(subs.length){P(`\n## รายจ่ายประจำที่เปิดไว้ (เดือนละ ${n(monthlyFixed())} · ปีละ ${n(yearlyFixed())})\n| ชื่อ | ยอด | ความถี่ | กำหนดจ่าย | หมายเหตุ |\n|---|---|---|---|---|`);
+  subs.forEach(s=>P(`| ${s.name} | ${s.v?'ประมาณ ':''}${n(s.amt)} | ${s.f==='y'?'ทุกปี':'ทุกเดือน'} | ${s.f==='y'?s.day+' '+ML[(s.mo||1)-1]:'วันที่ '+s.day} | ${[s.note,s.ins?'ประกัน'+(s.cover?' ทุน '+n(s.cover):''):''].filter(Boolean).join(' · ')||'-'} |`))}
+ const A=assetSum(),ef=S.assets.find(a=>a.k==='ef');P(`\n## สินทรัพย์ ณ วันนี้ (รวม ${n(A.total)})`);
+ P(`- เงินสำรองฉุกเฉิน ${n(assetBal(ef))} (เป้า ${S.set.efMonths} เดือน × ใช้จ่ายเดือนละ ${n(efBase())})`);
+ S.assets.filter(a=>a.k==='inv').forEach(a=>P(`- เงินลงทุน: ${a.name} ${n(assetBal(a))}`));if(looseInv())P(`- เงินลงทุนที่ไม่ระบุที่ ${n(looseInv())}`);
+ S.wal.forEach(w=>P(`- ${isCard(w)?'บัตรเครดิต (ไม่นับรวม)':'เงินสด/บัญชี'}: ${w.name} ${n(walBal(w).b)}`));
+ if(withRows){P(`\n## รายการทั้งหมดในช่วงนี้ (${L.length} รายการ)\nวันที่,ประเภท,หมวด,จำนวน,บันทึก,กระเป๋า`);
+  L.forEach(t=>{const c=catOf(t.c);P([t.d,t.t==='i'?'รับ':'จ่าย',c.name+(c.inv?' [ออม]':''),t.a,(t.n||'')+(t.sub?' (ค่าประจำ)':''),walOf(t.w).name].map(csvCell).join(','))})}
+ return out.join('\n')}
+async function copyText(txt){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);return true}}catch(e){}
+ try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);const ok=document.execCommand('copy');ta.remove();return ok}catch(e){return false}}
+function openAsk(r0){let r=r0||'3',rows=true;const draw=()=>{const L=askRows(r),q=($('#akQ')||{}).value||'',t=askText(r,q.trim(),rows),big=t.length>60000;
+  sheet(`<h3>วิเคราะห์การเงิน</h3><p class="hint">แอพจะสรุปข้อมูลเป็นข้อความ ให้คัดลอกไปวางในแชท Claude หรือแอพ AI ที่ใช้ แล้วถามได้เลย ข้อมูลออกจากเครื่องเมื่อคุณวางหรือแนบเองเท่านั้น</p>
+  <div class="fl"><span class="lbl">ช่วงข้อมูล</span><div class="seg" role="group" aria-label="ช่วงข้อมูล">${ASK_R.map(([v,l])=>`<button data-ar="${v}" aria-pressed="${r===v}">${l}</button>`).join('')}</div></div>
+  <label class="chk" style="border:0;padding:0"><input type="checkbox" id="akRows" ${rows?'checked':''}><span class="tm"><span class="tn" style="display:block">ใส่ทุกรายการ</span><span class="ts" style="display:block">ปิดไว้ถ้าอยากส่งแค่สรุป จะสั้นลงมาก</span></span></label>
+  <label class="fl">อยากถามอะไร (ไม่บังคับ)<textarea class="inp" id="akQ" rows="2" placeholder="เช่น เดือนไหนใช้เกิน ควรลดหมวดไหน">${esc(q)}</textarea></label>
+  <p class="hint">${L.length} รายการ · ยาวประมาณ ${t.length.toLocaleString('en-US')} ตัวอักษร${big?' · <b class="red">ยาวมาก แนะนำส่งเป็นไฟล์</b>':''}</p>
+  <div class="acts"><button class="btn${big?'':' pri'}" id="akCopy">คัดลอก</button><button class="btn${big?' pri':''}" id="akFile">ส่งเป็นไฟล์</button></div>
+  <p class="hint" id="akMsg" role="status"></p>`);
+  const qq=$('#akQ');qq.defaultValue=qq.value;
+  $$('#pan [data-ar]').forEach(b=>b.onclick=()=>{r=b.dataset.ar;draw()});
+  $('#akRows').onchange=e=>{rows=e.target.checked;draw()};
+  $('#akCopy').onclick=async()=>{const txt=askText(r,$('#akQ').value.trim(),rows);if(await copyText(txt)){$('#akMsg').innerHTML='<b class="grn">คัดลอกแล้ว</b> เปิดแชท Claude หรือแอพ AI ที่ใช้ แล้วกดวางได้เลย';toast('คัดลอกแล้ว ไปวางในแชทได้เลย')}
+   else{$('#akMsg').textContent='คัดลอกอัตโนมัติไม่ได้ ใช้ “ส่งเป็นไฟล์” แทน หรือกดค้างในช่องด้านล่างแล้วเลือกคัดลอก';const ta=document.createElement('textarea');ta.className='inp';ta.rows=6;ta.readOnly=true;ta.value=txt;$('#akMsg').after(ta);ta.focus();ta.select()}};
+  $('#akFile').onclick=()=>webDL.save(`jodngern-analysis-${today()}.txt`,'﻿'+askText(r,$('#akQ').value.trim(),rows))};
+ draw()}
 
 /* ---------- export ---------- */
 const HEAD=['วันที่','ประเภท','หมวดหมู่','จำนวนเงิน','บันทึก','กระเป๋า'];
@@ -1033,10 +1090,10 @@ async function exportXLSX(L,tag){if(!L.length){toast('ไม่มีราย�
  U.book_append_sheet(wb,U.aoa_to_sheet([['รายการ','ยอด','ความถี่','วันที่','เดือน (รายปี)','เปิดอยู่'],...S.subs.filter(s=>s.amt>0).map(s=>[s.name,s.amt,s.f==='y'?'ทุกปี':'ทุกเดือน',s.day||'',s.f==='y'?ML[(s.mo||1)-1]:'',s.on?'ใช่':'ไม่'])]),'รายจ่ายประจำ');
  webDL.save(`jodngern-${tag}.xlsx`,new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]))}
 function wipeAll(){sheet(`<h3>ลบข้อมูลทั้งหมด?</h3><p class="mut2">รายการ ${all().length} รายการ หมวด กระเป๋า รายจ่ายประจำ และสินทรัพย์จะถูกลบจากเครื่องนี้ กู้คืนได้เฉพาะถ้ามีไฟล์สำรอง</p><button class="btn" id="wB">${svg('cloud','s')}สำรองก่อน</button><label class="fl">พิมพ์คำว่า ลบ เพื่อยืนยัน<input class="inp" id="wC" autocomplete="off"></label><div class="acts"><button class="btn" data-close>ยกเลิก</button><button class="btn pri" id="wGo" style="background:var(--acc);border-color:var(--acc);color:#fff">ลบทั้งหมด</button></div>`);
- $('#wB').onclick=doBackup;$('#wGo').onclick=()=>{if($('#wC').value.trim()!=='ลบ'){$('#wC').focus();return}S=NEWS();writeNow();closeSheet();location.hash='#welcome';render();toast('ลบข้อมูลทั้งหมดแล้ว')}}
+ $('#wB').onclick=doBackup;$('#wGo').onclick=()=>{if($('#wC').value.trim()!=='ลบ'){$('#wC').focus();return}S=NEWS();writeNow();try{localStorage.setItem('jdn-nodemo','1')}catch(e){}closeSheet();location.hash='#welcome';render();toast('ลบข้อมูลทั้งหมดแล้ว')}}
 
 /* ---------- boot ---------- */
-load().then(()=>{ready=true;applyTheme();if(!location.hash)location.replace(S.welcomed||hasData()?'#home':'#welcome');render();lastRoute=route});
+load().then(()=>{try{if(window.JDN_DEMO&&(!hasData()||(S.demo&&S.demoV!==2))&&localStorage.getItem('jdn-nodemo')!=='1')JDN_DEMO()}catch(e){}ready=true;applyTheme();if(!location.hash)location.replace(S.welcomed||hasData()?'#home':'#welcome');render();lastRoute=route});
 </script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.self===window.top)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
