@@ -6,6 +6,7 @@
 <title>จดเงิน</title>
 <meta name="description" content="จดรายรับรายจ่าย ปฏิทินรายวัน รายจ่ายประจำ สินทรัพย์ สั่งด้วยเสียง">
 <meta name="theme-color" content="#f2ede6">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -934,10 +935,17 @@ document.addEventListener('change',e=>{const el=e.target,c=el.dataset&&el.datase
 /* ---------- notes: free personal notes with small money helpers ----------
    Not linked to categories or spending. A note is a list of lines:
    {id, t:'p'|'h1'|'h2'|'li'|'chk', x:text, c:checked, f:folded}. Line 0 is the title. */
-const NUNIT=/^(คืน|วัน|ครั้ง|คน|เดือน|ปี|ชิ้น|ชั่วโมง|ชม\.?|ข้อ|รอบ|แก้ว|มื้อ|กล่อง|อัน|ใบ|ที่|ห้อง|ตัว|นาที)/;
+const NUNIT=/^(คืน|วัน|ครั้ง|คน|เดือน|ปี|ชิ้น|ชั่วโมง|ชม\.?|ข้อ|รอบ|แก้ว|มื้อ|กล่อง|อัน|ใบ|ที่|ห้อง|ตัว|นาที|วินาที|โมง|น\.|กม\.?|กิโล|km|เมตร|ม\.|กก\.?|kg|กรัม|ลิตร|ml|ขวบ|ดาว|คะแนน|ชั้น|นิ้ว|องศา|°|%)/i;
+const NMONTH=/^(ม\.?ค|ก\.?พ|มี\.?ค|เม\.?ย|พ\.?ค|มิ\.?ย|ก\.?ค|ส\.?ค|ก\.?ย|ต\.?ค|พ\.?ย|ธ\.?ค|มกรา|กุมภา|มีนา|เมษา|พฤษภา|มิถุนา|กรกฎา|สิงหา|กันยา|ตุลา|พฤศจิกา|ธันวา|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
+const NORD=/(วันที่|ครั้งที่|ข้อที่|เลขที่|ที่|ข้อ|ซอย|ชั้น|ห้อง|no\.?|#|day)$/i;
+// text copied from other apps can carry invisible marks (zero-width, direction marks, object
+// placeholders, no-break spaces) or full-width digits and signs; clean them so formulas still work
+const NCLEAN=/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\uFFFC]/g;
+function nNorm(s){return String(s||'').replace(NCLEAN,'').replace(/[\u00A0\u2007\u202F\u3000\u2028\u2029]/g,' ')
+ .replace(/[\uFF10-\uFF19\uFF08\uFF09\uFF0A\uFF0B\uFF0F\uFF1D\uFF05]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\u2212\uFF0D]/g,'-').replace(/[\u2217\u22C5]/g,'*').replace(/\u2215/g,'/')}
 const NOPS='+-*/×÷()%';
-function nTok(s){const out=[],re=/(\d[\d,]*(?:\.\d+)?)|([+\-*/×÷()%])|(\s+)|([^\s\d+\-*/×÷()%]+)/g;let m;
- while((m=re.exec(s))){const i=m.index;if(m[1])out.push({k:'n',v:m[1],i});else if(m[2])out.push({k:'o',v:m[2],i});else if(m[3])out.push({k:'s',v:m[3],i});else out.push(/^[xX]$/.test(m[4])?{k:'o',v:'*',i}:{k:'w',v:m[4],i})}return out}
+function nTok(s){const out=[],re=/(\d{1,2}:\d{2}(?::\d{2})?)|(\d[\d,]*(?:\.\d+)?)|([+\-*/×÷()%])|(\s+)|([^\s\d+\-*/×÷()%]+)/g;let m;
+ while((m=re.exec(s))){const i=m.index;if(m[1])out.push({k:'t',v:m[1],i});else if(m[2])out.push({k:'n',v:m[2],i});else if(m[3])out.push({k:'o',v:m[3],i});else if(m[4])out.push({k:'s',v:m[4],i});else out.push(/^[xX]$/.test(m[5])?{k:'o',v:'*',i}:{k:'w',v:m[5],i})}return out}
 // small safe calculator: + - * / ( ) and n% (= n/100)
 function nEval(toks){let p=0;const L=toks.filter(t=>t.k!=='s');const peek=()=>L[p],op=v=>L[p]&&L[p].k==='o'&&L[p].v===v;
  const prim=()=>{if(op('-')){p++;return-prim()}if(op('(')){p++;const v=ex();if(!op(')'))throw 0;p++;return pct(v)}const t=peek();if(!t||t.k!=='n')throw 0;p++;return pct(parseFloat(t.v.replace(/,/g,'')))};
@@ -958,21 +966,33 @@ function nMath(text){const eq=text.lastIndexOf('=');if(eq<0)return null;const to
  let val;try{val=nEval(keep)}catch(e){return null}if(!isFinite(val))return null;val=Math.round(val*100)/100;
  const rm=text.slice(eq+1).match(/^\s*(-?\d[\d,]*(?:\.\d+)?)/);return{start:keep[0].i,eq,val,typed:rm?{v:parseFloat(rm[1].replace(/,/g,'')),s:rm[1]}:null}}
 // the amount a list line stands for: first plain number after the label, else the formula result
+// numbers that are not money: times (09:00), ranges (08:00–18:00, 1,000–2,000), dates (24 ธ.ค.),
+// units (15 นาที, 175 กม.), ordinals (วันที่ 1) and codes stuck to latin letters (M81)
+const isDash=t=>t&&((t.k==='o'&&t.v==='-')||(t.k==='w'&&/^[–—~]$/.test(t.v)));
 function nAmount(text){const plain=text.replace(/~~[^~]*~~/g,s=>' '.repeat(s.length)),m=nMath(plain),scan=m?plain.slice(0,m.start):plain,toks=nTok(scan);
- for(let i=0;i<toks.length;i++){const t=toks[i];if(t.k!=='n')continue;let a=i-1,b=i+1;while(a>=0&&toks[a].k==='s')a--;while(b<toks.length&&toks[b].k==='s')b++;
-  const pv=toks[a],nx=toks[b];if(nx&&((nx.k==='o'&&nx.v!==')')||(nx.k==='w'&&NUNIT.test(nx.v))))continue;if(pv&&pv.k==='o'&&pv.v!=='(')continue;
-  return{v:parseFloat(t.v.replace(/,/g,'')),i:t.i,len:t.v.length,end:!toks.slice(b).some(x=>x.k!=='s')}}
+ const ns=(j,d)=>{while(j>=0&&j<toks.length&&toks[j].k==='s')j+=d;return toks[j]},nsi=(j,d)=>{while(j>=0&&j<toks.length&&toks[j].k==='s')j+=d;return j};
+ let best=null;
+ for(let i=0;i<toks.length;i++){const t=toks[i];if(t.k!=='n')continue;const a=nsi(i-1,-1),b=nsi(i+1,1),pv=toks[a],nx=toks[b];
+  const glued=toks[i-1]&&toks[i-1].k==='w'&&/[A-Za-z]$/.test(toks[i-1].v);if(glued)continue;
+  if(pv&&pv.k==='w'&&NORD.test(pv.v))continue;
+  if(nx&&nx.k==='w'&&(NUNIT.test(nx.v)||NMONTH.test(nx.v)))continue;
+  if(nx&&nx.k==='o'&&nx.v==='%')continue;
+  if(isDash(nx)){const r=ns(b+1,1);if(r&&(r.k==='n'||r.k==='t'))continue}
+  if(isDash(pv)){const l=ns(a-1,-1);if(l&&(l.k==='n'||l.k==='t'))continue}
+  if(nx&&nx.k==='o'&&nx.v!==')'&&nx.v!=='-')continue;if(pv&&pv.k==='o'&&pv.v!=='('&&pv.v!=='-')continue;
+  best={v:parseFloat(t.v.replace(/,/g,'')),i:t.i,len:t.v.length,end:!toks.slice(b).some(x=>x.k!=='s')}}
+ if(best)return best; // the last money-looking number wins: “iPhone 16 Pro 41900” → 41,900
  if(m)return{v:m.typed?m.typed.v:m.val,math:1};return null}
 const nFmt=s=>esc(s).replace(/~~([^~]+)~~/g,'<s>$1</s>');
-function nLineHTML(ln,i){const x=ln.x||'';if(!x)return i===0?'<span class="mut">ชื่อโน้ต</span>':'&#8203;';
+function nLineHTML(ln,i,nomoney){const x=ln.x||'';if(!x)return i===0?'<span class="mut">ชื่อโน้ต</span>':'&#8203;';
  let body=x,tail='';const m=nMath(x.replace(/~~[^~]*~~/g,s=>' '.repeat(s.length)));
  if(m){const left=x.slice(0,m.eq+1),right=x.slice(m.eq+1);
   if(!m.typed)tail=` <b class="mres">${money(m.val)}</b>${esc(right)}`;
   else if(Math.abs(m.typed.v-m.val)<.005)tail=esc(right).replace(esc(m.typed.s),`<b class="mres">${esc(m.typed.s)}</b>`);
   else tail=nFmt(right)+` <span class="mwarn">สูตรได้ ${money(m.val)}</span>`;body=left}
- if((ln.t==='li'||ln.t==='chk')&&!m){const a=nAmount(x);if(a&&a.end&&!a.math)body=(x.slice(0,a.i)+x.slice(a.i+a.len)).replace(/\s{2,}/g,' ').trim()||x}
+ if((ln.t==='li'||ln.t==='chk')&&!m&&!nomoney){const a=nAmount(x);if(a&&a.end&&!a.math)body=(x.slice(0,a.i)+x.slice(a.i+a.len)).replace(/\s{2,}/g,' ').trim()||x}
  return nFmt(body)+tail}
-function nSums(n){const s={};let h1=-1,h2=-1;n.lines.forEach((l,i)=>{if(l.t==='h1'){h1=i;h2=-1;s[i]=0;return}if(l.t==='h2'){h2=i;s[i]=0;return}
+function nSums(n){const s={};if(n.nomoney)return s;let h1=-1,h2=-1;n.lines.forEach((l,i)=>{if(l.t==='h1'){h1=i;h2=-1;s[i]=0;return}if(l.t==='h2'){h2=i;s[i]=0;return}
  if(l.t==='li'||l.t==='chk'){const a=nAmount(l.x||'');if(a){if(h1>=0)s[h1]+=a.v;if(h2>=0)s[h2]+=a.v}}});return s}
 const noteTitle=n=>((n.lines[0]&&n.lines[0].x)||'').replace(/~~/g,'').trim()||'โน้ตใหม่';
 const noteText=n=>n.lines.map(l=>l.x).join('\n');
@@ -1003,7 +1023,7 @@ function vNote(){const id=location.hash.split('?')[1]||'',n=S.notes.find(x=>x.id
  return`<div class="top">${backLink('notes','โน้ต')}<div style="display:flex;gap:8px"><button class="icb sm" id="nPin" aria-label="${n.pin?'เลิกปักหมุด':'ปักหมุด'}" aria-pressed="${!!n.pin}">${svg('star','s')}</button><button class="icb sm" id="nMenu" aria-label="ตัวเลือก">${svg('dots','s')}</button></div></div>
  <div class="mut" id="nWhen" style="text-align:center;font-size:12px">แก้ล่าสุด ${d.getDate()} ${ML[d.getMonth()]} ${d.getFullYear()+543} เวลา ${pad(d.getHours())}:${pad(d.getMinutes())}</div>
  <div id="ned" class="ned"></div>`}
-AFTER.note=()=>{if(!NE)return;NE.shown=location.hash;drawNote(noteEmpty(NE.n)?0:null,0);
+AFTER.note=()=>{if(!NE)return;NE.shown=location.hash;let fixed=0;NE.n.lines.forEach(l=>{const c=nNorm(l.x);if(c!==l.x){l.x=c;fixed=1}});if(fixed)save();drawNote(noteEmpty(NE.n)?0:null,0);
  $('#nPin').onclick=()=>{NE.n.pin=NE.n.pin?0:1;save();const b=$('#nPin');b.setAttribute('aria-pressed',!!NE.n.pin);toast(NE.n.pin?'ปักหมุดแล้ว':'เลิกปักหมุดแล้ว')};
  $('#nMenu').onclick=noteMenu;
  $('#ned').addEventListener('click',e=>{if(e.target.id!=='ned')return;const L=NE.n.lines,last=L.length-1;if((L[last].x||'').trim()){L.push({id:uid(),t:'p',x:''});drawNote(last+1,0)}else editLine(last,0)})};
@@ -1011,8 +1031,8 @@ function noteHidden(n){const hid=[];let lvl=0;n.lines.forEach((l,i)=>{const v=l.
 function rowHTML(n,i,sums,hid){const l=n.lines[i],t=i===0?'title':l.t;if(hid[i])return'';
  const lead=t==='h1'||t==='h2'?`<button class="ncar" data-fold="${i}" aria-label="${l.f?'กางหัวข้อ':'พับหัวข้อ'}" aria-expanded="${!l.f}">${l.f?'›':'⌄'}</button>`:t==='li'?'<span class="ndash">–</span>':t==='chk'?`<button class="nck" data-ck="${i}" role="checkbox" aria-checked="${!!l.c}" aria-label="ติ๊ก">${l.c?'✓':''}</button>`:'';
  let end='';if(t==='h1'||t==='h2'){const v=sums[i];if(v)end=`<span class="nchip" data-sum="${i}">${t==='h1'?'รวม ':''}฿${money(v)}</span>`}
- else if(t==='li'||t==='chk'){const a=nAmount(l.x||'');if(a)end=`<span class="nam">${money(a.v)}</span>`}
- return`<div class="nl2 t-${t}${l.c?' done':''}" data-i="${i}">${lead}<div class="lv">${nLineHTML(l,i)}</div>${end}</div>`}
+ else if((t==='li'||t==='chk')&&!n.nomoney){const a=nAmount(l.x||'');if(a)end=`<span class="nam">${money(a.v)}</span>`}
+ return`<div class="nl2 t-${t}${l.c?' done':''}" data-i="${i}">${lead}<div class="lv">${nLineHTML(l,i,n.nomoney)}</div>${end}</div>`}
 function drawNote(focus,caret){const n=NE.n,sums=nSums(n),hid=noteHidden(n),ned=$('#ned');if(!ned)return;
  ned.innerHTML=n.lines.map((_,i)=>rowHTML(n,i,sums,hid)).join('');
  ned.querySelectorAll('.lv').forEach(el=>el.onclick=()=>editLine(+el.parentNode.dataset.i,null));
@@ -1037,7 +1057,7 @@ function editLine(i,caret){const n=NE.n,row=$(`#ned [data-i="${i}"]`);if(!row)re
    let p=i-1;const hid=noteHidden(n);while(p>0&&hid[p])p--;const prev=n.lines[p],pos=(prev.x||'').length;prev.x=(prev.x||'')+ta.value;n.lines.splice(i,1);touchNote();drawNote(p,pos);return}
   if(e.key==='ArrowUp'&&s===0&&i>0){e.preventDefault();const hid=noteHidden(n);let p=i-1;while(p>0&&hid[p])p--;editLine(p,null);return}
   if(e.key==='ArrowDown'&&s===ta.value.length){const hid=noteHidden(n);let q=i+1;while(q<n.lines.length&&hid[q])q++;if(q<n.lines.length){e.preventDefault();editLine(q,0)}}};
- ta.onpaste=e=>{const txt=(e.clipboardData||window.clipboardData).getData('text');if(!txt||!/\n/.test(txt))return;e.preventDefault();const s=ta.selectionStart,en=ta.selectionEnd,parts=txt.replace(/\r/g,'').split('\n');
+ ta.onpaste=e=>{const raw=(e.clipboardData||window.clipboardData).getData('text');if(!raw)return;const txt=nNorm(raw);if(!/\n/.test(txt)){if(txt!==raw){e.preventDefault();const s=ta.selectionStart,en=ta.selectionEnd;ta.value=ta.value.slice(0,s)+txt+ta.value.slice(en);try{ta.setSelectionRange(s+txt.length,s+txt.length)}catch(er){}ta.oninput()}return}e.preventDefault();const s=ta.selectionStart,en=ta.selectionEnd,parts=txt.replace(/\r/g,'').split('\n');
   const first=parts.shift();ta.value=ta.value.slice(0,s)+first+ta.value.slice(en);insertLines(i,ta.value.slice(0,s+first.length),parts,ta.value.slice(s+first.length))};
  ta.onblur=()=>setTimeout(()=>{if(NE&&NE.ta===ta&&ta.isConnected&&document.activeElement!==ta)commitLine()},0);toolState()}
 // small toolbar that sits right above the line being edited, so it stays next to the caret
@@ -1049,21 +1069,22 @@ function noteBar(row,i){$$('#ned .nbar').forEach(b=>b.remove());const bar=docume
 function noteDone(){const ta=NE&&NE.ta;commitLine();if(ta)ta.blur();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
 function insertLines(i,headText,parts,tailText){const n=NE.n,l=n.lines[i];l.x=headText;const add=parts.map(p=>{const q=nParse(p);return{id:uid(),t:q.t,x:q.x,...(q.c?{c:1}:{})}});
  const last=add[add.length-1],caret=last.x.length;last.x+=tailText;n.lines.splice(i+1,0,...add);touchNote();drawNote(i+add.length,caret)}
-function commitLine(){$$('#ned .nbar').forEach(b=>b.remove());if(!NE||NE.cur==null)return;const i=NE.cur,row=$(`#ned [data-i="${i}"]`);NE.cur=null;NE.ta=null;if(!row)return;
+function commitLine(){$$('#ned .nbar').forEach(b=>b.remove());if(!NE||NE.cur==null)return;{const l=NE.n.lines[NE.cur],c=nNorm(l.x);if(c!==l.x){l.x=c;save()}}const i=NE.cur,row=$(`#ned [data-i="${i}"]`);NE.cur=null;NE.ta=null;if(!row)return;
  const n=NE.n,sums=nSums(n),hid=noteHidden(n),tmp=document.createElement('div');tmp.innerHTML=rowHTML(n,i,sums,hid);const nr=tmp.firstElementChild;if(!nr)return;
  row.replaceWith(nr);nr.querySelector('.lv').onclick=()=>editLine(i,null);const fb=nr.querySelector('[data-fold]');if(fb)fb.onclick=e=>{e.stopPropagation();const l=n.lines[i];l.f=l.f?0:1;touchNote(false);drawNote()};
  const cb=nr.querySelector('[data-ck]');if(cb)cb.onclick=e=>{e.stopPropagation();const l=n.lines[i];l.c=l.c?0:1;touchNote(false);drawNote()};refreshSums();toolState()}
 function refreshSums(){const n=NE.n,sums=nSums(n);n.lines.forEach((l,i)=>{if(l.t!=='h1'&&l.t!=='h2')return;const row=$(`#ned [data-i="${i}"]`);if(!row)return;let c=row.querySelector('.nchip');const v=sums[i];
   if(!v){if(c)c.remove();return}if(!c){c=document.createElement('span');c.className='nchip';row.appendChild(c)}c.textContent=`${l.t==='h1'?'รวม ':''}฿${money(v)}`});
- if(NE.cur!=null){const l=n.lines[NE.cur],row=$(`#ned [data-i="${NE.cur}"]`);if(row&&(l.t==='li'||l.t==='chk')){let a=nAmount(l.x||''),s=row.querySelector('.nam');if(!a){if(s)s.remove()}else{if(!s){s=document.createElement('span');s.className='nam';row.appendChild(s)}s.textContent=money(a.v)}}}}
+ if(NE.cur!=null&&!n.nomoney){const l=n.lines[NE.cur],row=$(`#ned [data-i="${NE.cur}"]`);if(row&&(l.t==='li'||l.t==='chk')){let a=nAmount(l.x||''),s=row.querySelector('.nam');if(!a){if(s)s.remove()}else{if(!s){s=document.createElement('span');s.className='nam';row.appendChild(s)}s.textContent=money(a.v)}}}}
 function toolState(){const l=NE&&NE.cur!=null?NE.n.lines[NE.cur]:null;$$('#ned .nbar [data-nt]').forEach(b=>b.setAttribute('aria-pressed',!!(l&&b.dataset.nt===l.t)))}
 function noteTool(t){if(!NE||NE.cur==null){toast('แตะบรรทัดที่จะเปลี่ยนก่อน');return}const i=NE.cur,l=NE.n.lines[i],ta=$('#ned textarea');if(!ta)return;
  if(t==='s'){const s=ta.selectionStart,e=ta.selectionEnd,v=ta.value;let nv,c1,c2;
   if(s===e){if(/^~~.*~~$/.test(v)){nv=v.slice(2,-2);c1=c2=Math.max(0,s-2)}else{nv='~~'+v+'~~';c1=c2=s+2}}else{nv=v.slice(0,s)+'~~'+v.slice(s,e)+'~~'+v.slice(e);c1=s+2;c2=e+2}
   ta.value=nv;l.x=nv;try{ta.setSelectionRange(c1,c2)}catch(e){}touchNote();refreshSums();return}
  if(i===0)return;const caret=ta.selectionStart;l.x=ta.value;l.t=l.t===t?'p':t;if(l.t!=='chk')delete l.c;touchNote();drawNote(i,caret)}
-function noteMenu(){const n=NE.n;sheet(`<h3>${esc(noteTitle(n))}</h3><button class="btn wide" id="nmPin">${svg('star','s')}${n.pin?'เลิกปักหมุด':'ปักหมุด'}</button><button class="btn wide" id="nmCopy">คัดลอกข้อความทั้งหมด</button><button class="btn wide danger" id="nmDel">${svg('trash','s')}ลบโน้ต</button>`);
+function noteMenu(){const n=NE.n;sheet(`<h3>${esc(noteTitle(n))}</h3><button class="btn wide" id="nmPin">${svg('star','s')}${n.pin?'เลิกปักหมุด':'ปักหมุด'}</button><label class="chk" style="border:0;padding:4px 0"><input type="checkbox" id="nmMoney" ${n.nomoney?'':'checked'}><span class="tm"><span class="tn" style="display:block">นับยอดเงินในโน้ตนี้</span><span class="ts" style="display:block">ยอดชิดขวาและยอดรวมใต้หัวข้อ ปิดไว้สำหรับโน้ตทั่วไป เช่น แผนเที่ยว ส่วนสูตรที่ใส่ = ยังคำนวณให้เสมอ</span></span></label><button class="btn wide" id="nmCopy">คัดลอกข้อความทั้งหมด</button><button class="btn wide danger" id="nmDel">${svg('trash','s')}ลบโน้ต</button>`);
  $('#nmPin').onclick=()=>{n.pin=n.pin?0:1;save();closeSheet();const b=$('#nPin');if(b)b.setAttribute('aria-pressed',!!n.pin);toast(n.pin?'ปักหมุดแล้ว':'เลิกปักหมุดแล้ว')};
+ $('#nmMoney').onchange=e=>{if(e.target.checked)delete n.nomoney;else n.nomoney=1;e.target.defaultChecked=e.target.checked;touchNote(false);drawNote();toast(n.nomoney?'ปิดการนับยอดเงินในโน้ตนี้แล้ว':'เปิดการนับยอดเงินในโน้ตนี้แล้ว')};
  $('#nmCopy').onclick=async()=>{const txt=n.lines.map((l,i)=>(i===0?'':l.t==='h1'?'# ':l.t==='h2'?'## ':l.t==='li'?'- ':l.t==='chk'?(l.c?'- [x] ':'- [ ] '):'')+(l.x||'')).join('\n');closeSheet();toast(await copyText(txt)?'คัดลอกแล้ว':'คัดลอกไม่ได้')};
  $('#nmDel').onclick=()=>{const idx=S.notes.indexOf(n);S.notes.splice(idx,1);NE=null;save();closeSheet();location.hash='#notes';toast('ลบโน้ตแล้ว','เลิกทำ',()=>{S.notes.splice(idx,0,n);save();render()})}}
 function noteNew(){const n={id:'n'+uid(),pin:0,upd:Date.now(),lines:[{id:uid(),t:'p',x:''}]};S.notes.push(n);save();location.hash='#note?'+n.id;render()}
@@ -1188,7 +1209,7 @@ function restoreJSON(j){if(!j||j.app!=='jodngern'||typeof j.months!=='object'){t
  else if(Array.isArray(j.rec))j.rec.forEach(r=>{if(r&&r.t!=='i'&&+r.a>0&&!S.subs.some(s=>s.id==='r'+r.id)){S.subs.push({id:'r'+r.id,name:String(r.n||'รายการประจำ').slice(0,60),amt:+r.a,day:clamp(+r.day||1,1,31),f:'m',g:'other',on:r.off?0:1,c:String(r.c||'')});ns++}});
  if(Array.isArray(j.assets))for(const a of j.assets){if(!a||!a.id)continue;const x={id:String(a.id),k:a.k==='ef'?'ef':'inv',name:String(a.name||'').slice(0,40)||'สินทรัพย์',bal:+a.bal||0};const i=S.assets.findIndex(y=>y.id===x.id);if(i>=0)S.assets[i]=x;else S.assets.push(x)}
  if(j.set&&typeof j.set==='object')S.set={...S.set,...j.set};
- if(Array.isArray(j.notes))for(const n of j.notes){if(!n||!n.id||!Array.isArray(n.lines))continue;const x={id:String(n.id),pin:n.pin?1:0,upd:+n.upd||Date.now(),lines:n.lines.filter(l=>l&&typeof l.x==='string').map(l=>({id:String(l.id||uid()),t:['p','h1','h2','li','chk'].includes(l.t)?l.t:'p',x:l.x.slice(0,2000),...(l.c?{c:1}:{}),...(l.f?{f:1}:{})}))};if(!x.lines.length)continue;const i=S.notes.findIndex(y=>y.id===x.id);if(i>=0)S.notes[i]=x;else S.notes.push(x)}
+ if(Array.isArray(j.notes))for(const n of j.notes){if(!n||!n.id||!Array.isArray(n.lines))continue;const x={id:String(n.id),pin:n.pin?1:0,...(n.nomoney?{nomoney:1}:{}),upd:+n.upd||Date.now(),lines:n.lines.filter(l=>l&&typeof l.x==='string').map(l=>({id:String(l.id||uid()),t:['p','h1','h2','li','chk'].includes(l.t)?l.t:'p',x:l.x.slice(0,2000),...(l.c?{c:1}:{}),...(l.f?{f:1}:{})}))};if(!x.lines.length)continue;const i=S.notes.findIndex(y=>y.id===x.id);if(i>=0)S.notes[i]=x;else S.notes.push(x)}
  S.cats.push(...nc);S.wal.push(...nw);S.welcomed=1;if(j.lastBak)S.lastBak=Math.max(S.lastBak||0,+j.lastBak||0);
  if(L.length)addTx(L);else{save();render()}
  location.hash='#home';toast(`กู้คืนแล้ว ${L.length} รายการ${ns?` · รายจ่ายประจำ ${ns}`:''} (ข้ามที่มีอยู่แล้ว)`)}
