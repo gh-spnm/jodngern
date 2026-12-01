@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>จดเงิน</title>
 <meta name="description" content="จดรายรับรายจ่าย ปฏิทินรายวัน รายจ่ายประจำ สินทรัพย์ สั่งด้วยเสียง">
 <meta name="theme-color" content="#f2ede6">
@@ -208,7 +208,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:linear-gradi
 .mrow input{width:120px;text-align:right}
 .rv{border:1.5px solid var(--ink);border-radius:16px;background:var(--card);padding:12px;display:flex;flex-direction:column;gap:8px}
 .rv .two{gap:8px}
-.rv .inp{min-height:42px;font-size:15px}
+.rv .inp{min-height:42px;font-size:16px}
 .map{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px}
 .scroll{overflow-x:auto;border:1.5px solid var(--ink);border-radius:12px;background:var(--card)}
 table{border-collapse:collapse;font-size:13px;width:100%}
@@ -248,8 +248,10 @@ mark{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-break:
 #nbar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:none;align-items:center;gap:8px;max-width:520px;margin:0 auto}
 #nbar.on{display:flex}#nbar.kb{bottom:6px}
 #nbar.line{position:absolute;bottom:auto;z-index:8}
+#nbar.noko .nok{display:none}
 #nbar.down .npop{bottom:auto;top:calc(100% + 8px)}
-#nbar .ntools{flex:1;min-width:0;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;background:var(--card);border:1.5px solid var(--ink);border-radius:999px;padding:3px 6px;box-shadow:0 4px 14px rgba(0,0,0,.10)}
+#nbar .ntw{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.10)}
+#nbar .ntools{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;padding:3px 6px}
 #nbar .ntools::-webkit-scrollbar{display:none}
 #nbar .ntools.nfr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
 #nbar .ntools.nfl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px);mask-image:linear-gradient(90deg,transparent,#000 34px)}
@@ -270,7 +272,7 @@ mark{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-break:
 .nsw{width:20px;height:20px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(27,26,24,.25)}.nsw.none{box-shadow:none;border:1.5px dashed var(--mut)}
 .nl2.bx{background:var(--bxc);margin-left:-12px;margin-right:-12px;padding:0 12px;box-shadow:0 1px 0 var(--bxc)}
 .nl2.bx-a{border-radius:12px 12px 0 0;padding-top:6px;margin-top:6px}.nl2.bx-z{border-radius:0 0 12px 12px;padding-bottom:6px;margin-bottom:6px;box-shadow:none}.nl2.bx-a.bx-z{border-radius:12px}
-.nl2.bx .lv,.nl2.bx textarea{font-family:var(--mono);font-size:15px}
+.nl2.bx .lv,.nl2.bx textarea{font-family:var(--mono);font-size:16px}
 .ndash.nnum{width:24px;font:500 15px var(--mono);text-align:right;padding-right:2px}
 .ned{position:relative;display:flex;flex-direction:column;gap:1px;padding-bottom:45vh;min-height:50vh}
 .nl2{display:flex;align-items:flex-start;gap:8px}
@@ -1136,7 +1138,7 @@ const NI={aa:'<span class="nt-aa">Aa</span>',b:'<span class="nt-b">B</span>',s:'
 const NHL=[['y','เหลือง'],['g','เขียว'],['p','ชมพู'],['b','ฟ้า']];
 function nbarEl(){let b=$('#nbar');if(b)return b;b=document.createElement('div');b.id='nbar';
  const B=(k,l,pop)=>`<button data-nt="${k}" aria-label="${l}"${pop?' aria-haspopup="true" aria-expanded="false"':' aria-pressed="false"'}>${NI[k]}</button>`;
- b.innerHTML=`<div class="ntools" role="toolbar" aria-label="จัดรูปแบบ">${B('aa','ขนาดตัวอักษร',1)}${B('list','รายการ',1)}${B('chk','ติ๊ก')}${B('b','ตัวหนา')}${B('hl','ไฮไลต์',1)}${B('s','ขีดฆ่า')}<span class="nsep"></span>${B('box','กล่อง')}</div><button class="nok" data-nt="done" aria-label="เสร็จ">${NI.ok}</button><div class="npop" hidden></div>`;
+ b.innerHTML=`<div class="ntw"><div class="ntools" role="toolbar" aria-label="จัดรูปแบบ">${B('aa','ขนาดตัวอักษร',1)}${B('list','รายการ',1)}${B('chk','ติ๊ก')}${B('b','ตัวหนา')}${B('hl','ไฮไลต์',1)}${B('s','ขีดฆ่า')}<span class="nsep"></span>${B('box','กล่อง')}</div></div><button class="nok" data-nt="done" aria-label="เสร็จ">${NI.ok}</button><div class="npop" hidden></div>`;
  document.body.appendChild(b);
  const keep=e=>{if(e.target.closest('button'))e.preventDefault()};b.addEventListener('pointerdown',keep);b.addEventListener('mousedown',keep);
  b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.pick!=null){nPick(x.dataset.pop,x.dataset.pick);return}
@@ -1153,7 +1155,7 @@ function nbarOn(i){const b=nbarEl();b.classList.add('on');b.classList.toggle('tt
 function nbarOff(){const b=$('#nbar');if(b)b.classList.remove('on');nPopClose();document.body.classList.remove('nedit')}
 function nPos(){const b=$('#nbar');if(!b||!b.classList.contains('on'))return;
  if(nLineMode()){b.classList.add('line');b.classList.remove('kb');b.style.transform='';const row=NE&&NE.cur!=null&&$(`#ned [data-i="${NE.cur}"]`);if(!row)return;const r=row.getBoundingClientRect(),h=b.offsetHeight||52,above=r.top-h-8>=8,top=(above?r.top-h-8:r.bottom+8)+window.scrollY;b.style.top=top+'px';b.classList.toggle('down',top-window.scrollY<330);return}
- b.classList.remove('line','down');b.style.top='';const vv=window.visualViewport;const off=vv?Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)):0;b.classList.toggle('kb',off>60);b.style.transform=off?`translateY(${-off}px)`:''}
+ b.classList.remove('line','down');b.style.top='';b.classList.toggle('noko',matchMedia('(pointer:coarse)').matches);const vv=window.visualViewport;const off=vv?Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)):0;b.classList.toggle('kb',off>60);b.style.transform=off?`translateY(${-off}px)`:''}
 function nEdge(sc){if(!sc)return;sc.classList.toggle('nfl',sc.scrollLeft>4);sc.classList.toggle('nfr',sc.scrollLeft+sc.clientWidth<sc.scrollWidth-4)}
 // keep the line being typed above the bar
 function nKeep(){const ta=NE&&NE.ta,b=$('#nbar');if(!ta||!b||!b.classList.contains('on'))return;nPos();if(nLineMode())return;const r=ta.getBoundingClientRect(),lim=b.getBoundingClientRect().top-12;if(r.bottom>lim)window.scrollBy(0,r.bottom-lim)}
