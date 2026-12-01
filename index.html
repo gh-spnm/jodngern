@@ -91,7 +91,14 @@ p{margin:0}
 .due.past{opacity:.5}
 .list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:12px 6px}
-.strip>div+div{border-left:1px solid var(--trk)}
+.strip>*+*{border-left:1px solid var(--trk)}
+.strip>button{background:none;border-top:0;border-right:0;border-bottom:0;color:inherit;font:inherit;padding:0;cursor:pointer}
+.strip i{display:block;font:500 11px var(--mono);font-style:normal;color:var(--mut);margin-top:2px}
+.bstrip{padding:0}.bstrip .strip{padding:12px 6px}
+.cin{display:flex;justify-content:space-between;align-items:baseline;width:100%;background:none;border:0;border-bottom:1px dashed var(--trk);padding:10px 16px;color:var(--mut2);font:500 13px var(--sans);cursor:pointer}
+.cin b{font:600 14px var(--mono);color:var(--ink)}.cin em{font-style:normal;color:var(--mut);font-family:var(--sans)}
+.totbal{display:flex;align-items:baseline;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--trk);color:var(--mut2);font-size:14px;text-decoration:none}
+.totbal b{font:600 16px var(--mono);color:var(--ink);margin-left:auto}
 .strip small{display:block;font:600 11px var(--mono);letter-spacing:.06em;color:var(--mut)}
 .strip b{display:block;font:600 16px var(--mono);margin-top:2px;overflow-wrap:anywhere}
 .mnav{display:flex;align-items:center;gap:4px}
@@ -470,7 +477,14 @@ function upcoming(within){const t=today();return subsOn().map(s=>{const d=subNex
 
 /* assets */
 const isCard=w=>w.ic==='card'||/บัตรเครดิต|credit/i.test(w.name);
-function walBal(w){const w0=(S.wal[0]||{}).id;let b=+w.ob||0,n=0;for(const t of all())if((t.w||w0)===w.id){b+=t.t==='i'?t.a:-t.a;n++}return{b,n}}
+const adjSum=(w,d)=>(Array.isArray(w.adj)?w.adj:[]).reduce((x,j)=>x+(!d||j.d<=d?+j.a||0:0),0);
+// money left at the end of date d (all wallets, cards included so ยกมา + รับ − จ่าย = คงเหลือ)
+function balAt(d){let b=0;for(const w of S.wal)b+=(+w.ob||0)+adjSum(w,d);for(const t of all())if(t.d<=d)b+=t.t==='i'?t.a:-t.a;return Math.round(b*100)/100}
+const monEnd=k=>k+'-'+pad(daysIn(k));
+function cardAt(d){const w0=(S.wal[0]||{}).id;let b=0;for(const w of S.wal)if(isCard(w)){b+=(+w.ob||0)+adjSum(w,d);for(const t of all())if((t.w||w0)===w.id&&t.d<=d)b+=t.t==='i'?t.a:-t.a}return Math.round(b*100)/100}
+function adjIn(k){let x=0;for(const w of S.wal)for(const j of (Array.isArray(w.adj)?w.adj:[]))if(j.d.slice(0,7)===k)x+=+j.a||0;return Math.round(x*100)/100}
+const hasBefore=k=>S.wal.some(w=>+w.ob||(w.adj||[]).some(j=>j.d.slice(0,7)<k))||Object.keys(S.months).some(m=>m<k&&S.months[m].length);
+function walBal(w){const w0=(S.wal[0]||{}).id;let b=(+w.ob||0)+adjSum(w),n=0;for(const t of all())if((t.w||w0)===w.id){b+=t.t==='i'?t.a:-t.a;n++}return{b,n}}
 function assetBal(a){let b=+a.bal||0;for(const t of all())if(t.as===a.id&&t.t==='e')b+=t.a;return b}
 function looseInv(){let b=0;const ids=new Set(S.assets.map(a=>a.id));for(const t of all())if(isInv(t)&&!ids.has(t.as))b+=t.a;return b}
 function efBase(){if(S.set.efBase>0)return S.set.efBase;const k=thisM();let tot=0,n=0;for(let i=1;i<=3;i++){const s=stats(monthTx(addM(k,-i)));if(s.sp>0){tot+=s.sp;n++}}return n?Math.round(tot/n/100)*100:monthlyFixed()}
@@ -562,11 +576,12 @@ function vHome(){
  if(!S.welcomed&&!hasData())h+=`<a href="#welcome" class="card banner" style="text-decoration:none;border-style:dashed">${svg('star')}<span class="tm"><b>เริ่มต้นใน 3 ขั้น</b><br><span class="mut">ตั้งค่ารายจ่ายประจำ ใส่ยอดเงินเก็บ แล้วจดรายการแรก</span></span>${svg('next','s')}</a>`;
  h+=`<section><div class="mut" style="font-size:15px">เดือนนี้ใช้ไปแล้ว</div><div class="hero">${B(s.sp)}</div>`;
  if(s.i>0){const p=clamp(s.e/s.i,0,1);
-  h+=`<p class="lead" style="margin-top:8px">${left>=0?`เหลือ <b class="grn">${HB(left)}</b> จากรายรับ ${HB(s.i)}`:`<b class="red">ใช้เกินรายรับ ${HB(-left)}</b>`} · <span style="white-space:nowrap">${dl?`อีก ${dl} วันสิ้นเดือน`:'วันสุดท้ายของเดือน'}</span></p>
+  h+=`<p class="lead" style="margin-top:8px">${left>=0?`รายรับเดือนนี้เหลือ <b class="grn">${HB(left)}</b> จาก ${HB(s.i)}`:`<b class="red">ใช้เกินรายรับ ${HB(-left)}</b>`} · <span style="white-space:nowrap">${dl?`อีก ${dl} วันสิ้นเดือน`:'วันสุดท้ายของเดือน'}</span></p>
   <div class="bar" style="margin-top:12px;height:10px"><i style="width:${p*100}%${s.e>s.i?';background:var(--acc)':''}"></i></div>
   <div class="mono mut" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:500;margin-top:6px"><span>ใช้ไป ${pctS(s.e/s.i)}</span>${restSum?`<span>หักค่าประจำที่ยังไม่ถึง เหลือใช้ ${HB(left-restSum)}</span>`:''}</div>`}
  else h+=`<p class="lead" style="margin-top:8px">ยังไม่มีรายรับเดือนนี้ · <button class="link" data-a="addInc" style="padding:0">จดรายรับ</button></p>${restSum?`<p class="mono mut" style="font-size:12px;margin-top:6px">ค่าประจำที่ยังไม่ถึงเดือนนี้ ${B(restSum)}</p>`:''}`;
  if(sv>0)h+=`<p class="mut" style="font-size:13px;margin-top:6px">ออม/ลงทุนเดือนนี้ ${HB(sv)} (ไม่นับเป็นค่าใช้จ่าย)</p>`;
+ if(hasData()){const tb=balAt(today());h+=`<a href="#tx" class="totbal" data-a="toToday"><span>เงินคงเหลือทั้งหมด</span><b>${tb<0&&!HIDE?'−':''}${HB(Math.abs(tb))}</b><span aria-hidden="true">›</span></a>`}
  h+=`</section><div style="display:flex;gap:8px"><button class="btn pri" data-a="add" style="flex:1.4">${svg('plus','s')}จดรายการ</button><button class="btn" data-a="voice" style="flex:1">${svg('mic','s')}พูดเพื่อจด</button></div>`;
  if(S.set.nBak&&hasData()&&(bd===null||bd>=30))h+=`<div class="card alert banner">${svg('cloud')}<span class="tm"><b>${bd===null?'ยังไม่เคยสำรองข้อมูล':`ไม่ได้สำรองข้อมูล ${bd} วัน`}</b><br><span class="mut2">ข้อมูลอยู่ในเครื่องนี้เท่านั้น เก็บไฟล์ไว้ใน iCloud Drive ได้</span></span><button class="btn sm pri" data-a="backup">สำรอง</button></div>`;
  h+=`<section class="card"><div class="ch"><div class="lbl">วันนี้</div>${tL.length?netHTML(tL,tNet):''}</div>
@@ -578,11 +593,15 @@ function vHome(){
  return h}
 
 /* ---------- transactions + calendar ---------- */
+const sgn=n=>n<0&&!HIDE?'−':'';
+function balStrip(s){const pk=addM(cur,-1),cin=balAt(monEnd(pk)),adj=adjIn(cur),end=Math.round((cin+s.i-s.e+adj)*100)/100,net=s.i-s.e,show=hasBefore(cur);
+ return`<div class="card bstrip">${show?`<button class="cin" data-a="balInfo"><span>ยกมาจาก ${MS[+pk.slice(5)-1]} ${String(+pk.slice(0,4)+543).slice(2)}</span><b>${sgn(cin)}${HM(Math.abs(cin))} <em>›</em></b></button>`:''}
+ <div class="strip"><div><small>รับ</small><b class="grn">+${HM(s.i)}</b></div><div><small>จ่าย</small><b class="red">−${money(s.e)}</b></div><button data-a="balInfo" aria-label="คงเหลือ ดูที่มา"><small>คงเหลือ ›</small><b>${sgn(end)}${HM(Math.abs(end))}</b><i>เดือนนี้ ${HIDE?DOTS:(net<0?'−':'+')+money(Math.abs(net))}</i></button></div></div>`}
 function vTx(){
  const L=monthTx(cur),s=stats(L);
  if(TX.sel.slice(0,7)!==cur)TX.sel=cur===thisM()?today():cur+'-01';
  let h=`<div class="top"><h1>รายการ</h1>${mnav()}</div>
- <div class="card strip"><div><small>รับ</small><b class="grn">+${HM(s.i)}</b></div><div><small>จ่าย</small><b class="red">−${money(s.e)}</b></div><div><small>คงเหลือ</small><b>${s.i-s.e<0&&!HIDE?'−':''}${HM(Math.abs(s.i-s.e))}</b></div></div>
+ ${balStrip(s)}
  <div style="display:flex;gap:8px;align-items:center"><div class="seg" role="group" aria-label="มุมมอง" style="flex:1"><button data-a="txmode" data-v="cal" aria-pressed="${TX.mode==='cal'}">ปฏิทิน</button><button data-a="txmode" data-v="list" aria-pressed="${TX.mode==='list'}">รายการทั้งเดือน</button></div><button class="icb" data-a="search" aria-label="ค้นหารายการ" aria-pressed="${TX.q!==null}">${svg(TX.q!==null?'x':'search','s')}</button></div>`;
  if(TX.q!==null){h+=`<div class="srch"><input id="q" class="inp" type="search" placeholder="ค้นหาชื่อ หมวด หรือยอดเงิน" value="${esc(TX.q)}" autocomplete="off" enterkeyhint="search"></div><section class="card" id="qres">${searchHTML()}</section>`;return h}
  if(TX.mode==='cal'){
@@ -615,7 +634,7 @@ function vDash(){
  <section class="card" style="display:flex;flex-direction:column;gap:12px">
   <div class="irow"><span class="mut2" style="font-size:14px">รายรับ</span><div class="bar g" style="height:12px"><i style="width:${s.i/mx*100}%"></i></div><span class="num grn">${HM(s.i)}</span></div>
   <div class="irow"><span class="mut2" style="font-size:14px">รายจ่าย</span><div class="bar r" style="height:12px"><i style="width:${s.e/mx*100}%"></i></div><span class="num red">${money(s.e)}</span></div>
-  <div class="ch" style="border-top:1px solid var(--trk);padding-top:10px"><span class="mut2" style="font-size:14px">คงเหลือ</span><span class="num" style="font-size:18px">${HB(s.i-s.e)}</span></div>
+  <div class="ch" style="border-top:1px solid var(--trk);padding-top:10px"><span class="mut2" style="font-size:14px">เหลือเดือนนี้</span><span class="num" style="font-size:18px">${HB(s.i-s.e)}</span></div>
   ${s.sv?`<p class="hint">รวมออม/ลงทุน ${B(s.sv)} อยู่ในรายจ่ายแล้ว</p>`:''}</section>`;
  if(r.length){const top=r.slice(0,4),t0=top[0].a;
   h+=`<section class="card"><div class="lbl">ใช้เงินกับอะไรมากที่สุด</div><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">${top.map(x=>{const ov=S.budgets[x.c.id]>0&&x.a>S.budgets[x.c.id];return`<div class="brow"><span${ov?' class="red" style="font-weight:600"':''}>${esc(short(x.c))}</span><div class="bar${ov?' r':''}" style="height:8px"><i style="width:${x.a/t0*100}%"></i></div><span class="n${ov?' red':''}">${pctS(x.a/s.sp)}</span></div>`}).join('')}</div>
@@ -848,16 +867,27 @@ function editCat(c,t,done){const isNew=!c,C=c?{...c}:{id:'c'+uid(),t:t||'e',name
 function budMgr(){const L=S.cats.filter(c=>c.t==='e'&&!c.inv),k=thisM(),u={};monthTx(k).forEach(t=>{if(t.t==='e')u[t.c]=(u[t.c]||0)+t.a});
  sheet(`<h3>งบประมาณรายเดือน</h3><p class="hint">ใส่เฉพาะหมวดที่อยากคุม เว้นว่างได้ ตัวเลขเล็กๆ ใต้ชื่อคือยอดที่ใช้เดือนนี้</p><div class="card" style="padding:4px 16px">${L.map(c=>`<div class="mrow"><span class="tm">${esc(c.name)}<br><span class="mut mono" style="font-size:12px;font-weight:500">ใช้ไป ${money(u[c.id]||0)}</span></span><input class="inp" data-b="${esc(c.id)}" inputmode="decimal" value="${S.budgets[c.id]||''}" placeholder="—" aria-label="งบ ${esc(c.name)}"></div>`).join('')}</div><button class="btn pri" id="bOk">บันทึกงบ</button>`);
  $('#bOk').onclick=()=>{$$('#pan [data-b]').forEach(i=>{const v=calc(i.value);if(v>0)S.budgets[i.dataset.b]=v;else delete S.budgets[i.dataset.b]});save();render();closeSheet();toast('บันทึกงบแล้ว')}}
+function balInfo(){const k=cur,pk=addM(k,-1),s=stats(monthTx(k)),cin=balAt(monEnd(pk)),adj=adjIn(k),end=Math.round((cin+s.i-s.e+adj)*100)/100,sg=n=>(n<0?'−':'')+B(Math.abs(n));
+ const adjL=[];for(const w of S.wal)for(const j of (w.adj||[]))if(j.d.slice(0,7)===k)adjL.push({w,j});
+ sheet(`<h3>คงเหลือ · ${mLong(k)}</h3><div class="card" style="padding:4px 16px">
+ <div class="arow"><span>ยกมาจาก ${mLong(pk)}</span><span class="num">${sg(cin)}</span></div>
+ <div class="arow"><span>รับ</span><span class="num grn">+${B(s.i)}</span></div>
+ <div class="arow"><span>จ่าย${s.sv?` <span class="mut" style="font-size:13px">(รวมออม/ลงทุน ${B(s.sv)})</span>`:''}</span><span class="num red">−${B(s.e)}</span></div>
+ ${adjL.map(({w,j})=>`<div class="arow"><span>ปรับยอด · ${esc(w.name)} <span class="mut" style="font-size:13px">${dShort(j.d)}</span></span><span class="num">${j.a<0?'−':'+'}${B(Math.abs(j.a))}</span></div>`).join('')}
+ <div class="arow tot"><span>คงเหลือ</span><span class="num">${sg(end)}</span></div>${(c=>c?`<p class="mut" style="font-size:13px;padding:0 0 10px">ยอดนี้หักบัตรเครดิต ${sg(c)} แล้ว หน้าสินทรัพย์ไม่หักส่วนนี้ ยอดเลยต่างกัน</p>`:'')(cardAt(monEnd(k)))}</div>
+ <p class="hint">ยอดนี้ทบมาจากทุกเดือนที่จดไว้ ถ้าลืมจดบางรายการ ยอดจะคลาดจากเงินจริง แตะกระเป๋าด้านล่างแล้วใส่ยอดที่มีจริงได้</p>
+ <div class="card" style="padding:2px 16px">${S.wal.map(w=>`<button class="arow" data-a="walAdj" data-id="${esc(w.id)}"><span style="display:flex;align-items:center;gap:10px">${svg(IC[w.ic]?w.ic:'wallet','s')}${esc(w.name)}</span><span class="num">${(b=>(b<0?'−':'')+money(Math.abs(b)))(walBal(w).b)} ›</span></button>`).join('')}</div>
+ <button class="btn pri" data-close>เสร็จ</button>`)}
 function walMgr(){sheet(`<h3>กระเป๋าเงินและบัญชี</h3><div class="card" style="padding:2px 16px">${S.wal.map(w=>{const b=walBal(w);return`<button class="arow" data-a="walEdit" data-id="${esc(w.id)}"><span style="display:flex;align-items:center;gap:10px">${svg(IC[w.ic]?w.ic:'wallet','s')}${esc(w.name)}</span><span class="num">${money(b.b)} ›</span></button>`}).join('')}</div><button class="btn" data-a="walNew">${svg('plus','s')}เพิ่มกระเป๋า</button><button class="btn pri" data-close>เสร็จ</button>`)}
 function editWal(w,adjOnly){const isNew=!w,W=w?{...w}:{id:'w'+uid(),name:'',ic:'wallet',col:'#888888',ob:0},bal=w?walBal(w):{b:0,n:0},used=bal.n;
  const draw=()=>{sheet(`<h3>${adjOnly?esc(W.name):isNew?'กระเป๋าใหม่':'แก้กระเป๋า'}</h3>
  ${adjOnly?'':`<label class="fl">ชื่อ<input class="inp" id="wN" value="${esc(W.name)}" maxlength="30" ${isNew?'autofocus':''}></label><div class="fl">ไอคอน<div class="icons">${['coins','bank','card','phone','wallet','piggy','chart','home','gift','star','tag','gold'].map(k=>`<button data-ic="${k}" aria-pressed="${W.ic===k}" aria-label="${k}">${svg(k,'s')}</button>`).join('')}</div></div>`}
- <label class="fl">ยอดเงินตอนนี้<input class="inp" id="wB" inputmode="decimal" value="${w?Math.round(bal.b*100)/100:''}" placeholder="0" ${adjOnly?'autofocus':''}><small>${used?`ใส่ยอดจริงที่มีอยู่ แอพจะปรับให้ตรง โดยไม่แก้รายการ ${used} รายการที่จดไว้`:'ยอดตั้งต้นของกระเป๋านี้'}</small></label>
+ <label class="fl">ยอดเงินตอนนี้<input class="inp" id="wB" inputmode="decimal" value="${w?Math.round(bal.b*100)/100:''}" placeholder="0" ${adjOnly?'autofocus':''}><small>${used?(+W.ob||(W.adj||[]).length?`ใส่ยอดจริงที่มีอยู่ แอพจะลงเป็น “ปรับยอด” วันนี้ ไม่นับเป็นรายรับหรือรายจ่าย และไม่แก้ ${used} รายการที่จดไว้`:`ครั้งแรก: ใส่ยอดจริงที่มีตอนนี้ แอพจะคิดย้อนเป็นยอดตั้งต้นก่อนรายการแรก ยอดยกมาทุกเดือนจะถูกต้องตามจริง`):'ยอดตั้งต้นของกระเป๋านี้'}</small></label>
  <p class="err" id="wErr"></p><div class="acts">${isNew||adjOnly?'<button class="btn" data-close>ยกเลิก</button>':'<button class="btn danger" id="wDel">ลบ</button>'}<button class="btn pri" id="wOk">บันทึก</button></div>`)
   ;$$('#pan [data-ic]').forEach(b=>b.onclick=()=>{W.name=$('#wN').value;W.ic=b.dataset.ic;draw()});
   $('#wOk').onclick=()=>{if(!adjOnly){const n=$('#wN').value.trim();if(!n){$('#wErr').textContent='ใส่ชื่อก่อน';return}W.name=n}
-   const v=$('#wB').value.trim();if(v!==''){const b=calc(v);if(isNaN(b)){$('#wErr').textContent='ยอดไม่ถูกต้อง';return}W.ob=Math.round(((+W.ob||0)+(b-bal.b))*100)/100}
-   if(isNew)S.wal.push(W);else S.wal[S.wal.findIndex(x=>x.id===W.id)]=W;save();render();closeSheet();if(!adjOnly)walMgr();else toast('ปรับยอดแล้ว')};
+   const v=$('#wB').value.trim();if(v!==''){const b=calc(v);if(isNaN(b)){$('#wErr').textContent='ยอดไม่ถูกต้อง';return}const df=Math.round((b-bal.b)*100)/100;if(df){if(used&&!isNew&&(+W.ob||(W.adj||[]).length)){const A=Array.isArray(W.adj)?[...W.adj]:[],t=today(),x=A.find(j=>j.d===t);if(x){x.a=Math.round((x.a+df)*100)/100;if(!x.a)A.splice(A.indexOf(x),1)}else A.push({d:t,a:df});W.adj=A}else W.ob=Math.round(((+W.ob||0)+df)*100)/100}}
+   const prev=w?JSON.parse(JSON.stringify(w)):null,ch=prev&&(prev.ob!==W.ob||JSON.stringify(prev.adj||[])!==JSON.stringify(W.adj||[]));if(isNew)S.wal.push(W);else S.wal[S.wal.findIndex(x=>x.id===W.id)]=W;save();render();closeSheet();if(!adjOnly)walMgr();else if(ch)toast('ปรับยอดแล้ว','เลิกทำ',()=>{const i=S.wal.findIndex(x=>x.id===prev.id);if(i>=0){S.wal[i]=prev;save();render();toast('ย้อนยอดคืนแล้ว')}});else toast('ยอดเท่าเดิม')};
   const d=$('#wDel');if(d)d.onclick=()=>{if(S.wal.length<2){$('#wErr').textContent='ต้องมีอย่างน้อย 1 กระเป๋า';return}const others=S.wal.filter(x=>x.id!==W.id);
    if(!used){S.wal=others;save();render();closeSheet();walMgr();return}
    sheet(`<h3>ลบ “${esc(W.name)}”</h3><p class="mut2">มี ${used} รายการ ย้ายไปกระเป๋าไหน</p><select class="inp" id="mv">${others.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select><div class="acts"><button class="btn" data-close>ยกเลิก</button><button class="btn pri" id="mvGo">ย้ายแล้วลบ</button></div>`);
@@ -919,7 +949,7 @@ const ACT={
  subRec:d=>recordSub(d.id),subEdit:d=>editSub(S.subs.find(x=>x.id===d.id)),subNew:()=>editSub(null),
  insEdit:d=>editSub(S.subs.find(x=>x.id===d.id)),insNew:()=>editSub(null,{ins:1}),
  catMgr,budMgr,walMgr,catEdit:d=>editCat(S.cats.find(c=>c.id===d.id)),catNew:d=>editCat(null,d.t),
- walEdit:d=>editWal(S.wal.find(w=>w.id===d.id)),walNew:()=>editWal(null),walAdj:d=>editWal(S.wal.find(w=>w.id===d.id),1),
+ walEdit:d=>editWal(S.wal.find(w=>w.id===d.id)),walNew:()=>editWal(null),walAdj:d=>editWal(S.wal.find(w=>w.id===d.id),1),balInfo:()=>balInfo(),
  efEdit,assetEdit:d=>editAsset(S.assets.find(a=>a.id===d.id)),assetNew:()=>editAsset(null),assetAdd,
  askClaude:d=>openAsk(d.r),
  imp:()=>openImport(),exp:()=>openExport(),restore:()=>$('#fRestore').click(),wipe:()=>wipeAll(),backup:()=>doBackup(),expMonth:()=>exportXLSX(monthTx(cur),cur),
@@ -1202,7 +1232,7 @@ $('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
 function restoreJSON(j){if(!j||j.app!=='jodngern'||typeof j.months!=='object'){toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของจดเงิน ถ้าเป็นข้อมูลแอพอื่นให้ใช้นำเข้า CSV');return}
  const have=new Set(all().map(t=>t.id)),hc=new Set(S.cats.map(c=>c.id)),hw=new Set(S.wal.map(w=>w.id));
  const nc=(Array.isArray(j.cats)?j.cats:[]).filter(c=>c&&c.id&&c.name&&!hc.has(c.id)).map(c=>({id:String(c.id),t:c.t==='i'?'i':'e',name:String(c.name).slice(0,40),col:safeCol(c.col),ic:IC[c.ic]?c.ic:kwIcon(c.name),...(c.inv?{inv:1}:{})}));
- const nw=(Array.isArray(j.wal)?j.wal:[]).filter(w=>w&&w.id&&w.name&&!hw.has(w.id)).map(w=>({id:String(w.id),name:String(w.name).slice(0,30),ic:IC[w.ic]?w.ic:'wallet',col:safeCol(w.col),ob:+w.ob||0}));
+ const nw=(Array.isArray(j.wal)?j.wal:[]).filter(w=>w&&w.id&&w.name&&!hw.has(w.id)).map(w=>({id:String(w.id),name:String(w.name).slice(0,30),ic:IC[w.ic]?w.ic:'wallet',col:safeCol(w.col),ob:+w.ob||0,...(Array.isArray(w.adj)?{adj:w.adj.filter(j=>j&&/^\d{4}-\d\d-\d\d$/.test(j.d)&&isFinite(+j.a)).map(j=>({d:j.d,a:+j.a}))}:{})}));
  if(j.budgets&&typeof j.budgets==='object')for(const k in j.budgets)if(+j.budgets[k]>0)S.budgets[k]=+j.budgets[k];
  const L=Object.values(j.months).flat().filter(t=>t&&t.id&&!have.has(t.id)&&parseDate(t.d)&&+t.a>0).map(t=>{const o={id:String(t.id),t:t.t==='i'?'i':'e',a:+t.a,c:String(t.c||''),w:t.w?String(t.w):undefined,d:parseDate(t.d),n:String(t.n||'').slice(0,200),src:String(t.src||'manual').slice(0,10),ts:+t.ts||0};if(t.sub)o.sub=String(t.sub);if(t.as)o.as=String(t.as);return o});
  let ns=0;if(Array.isArray(j.subs))for(const s of j.subs){if(!s||!s.id||!s.name)continue;const x={id:String(s.id),name:String(s.name).slice(0,60),amt:+s.amt||0,day:clamp(+s.day||0,0,31),f:s.f==='y'?'y':'m',mo:clamp(+s.mo||0,0,12),g:GROUPS.some(g=>g[0]===s.g)?s.g:'other',on:s.on?1:0,c:String(s.c||''),...(s.v?{v:1}:{}),...(s.ins?{ins:1,cover:+s.cover||0}:{}),...(s.note?{note:String(s.note).slice(0,40)}:{})};const i=S.subs.findIndex(y=>y.id===x.id);if(i>=0)S.subs[i]=x;else S.subs.push(x);ns++}
@@ -1289,7 +1319,7 @@ function wipeAll(){sheet(`<h3>ลบข้อมูลทั้งหมด?</h3
  $('#wB').onclick=doBackup;$('#wGo').onclick=()=>{if($('#wC').value.trim()!=='ลบ'){$('#wC').focus();return}S=NEWS();writeNow();try{localStorage.setItem('jdn-nodemo','1')}catch(e){}closeSheet();location.hash='#welcome';render();toast('ลบข้อมูลทั้งหมดแล้ว')}}
 
 /* ---------- boot ---------- */
-load().then(()=>{try{if(window.JDN_DEMO&&(!hasData()||(S.demo&&S.demoV!==3))&&localStorage.getItem('jdn-nodemo')!=='1')JDN_DEMO()}catch(e){}ready=true;applyTheme();if(!location.hash)location.replace(S.welcomed||hasData()?'#home':'#welcome');render();lastRoute=route});
+load().then(()=>{try{if(window.JDN_DEMO&&(!hasData()||(S.demo&&S.demoV!==7))&&localStorage.getItem('jdn-nodemo')!=='1')JDN_DEMO()}catch(e){}ready=true;applyTheme();if(!location.hash)location.replace(S.welcomed||hasData()?'#home':'#welcome');render();lastRoute=route});
 </script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.self===window.top)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
