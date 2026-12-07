@@ -258,6 +258,8 @@ mark{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-break:
 #nbar .ntools.nfl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px);mask-image:linear-gradient(90deg,transparent,#000 34px)}
 #nbar .ntools.nfl.nfr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 40px),transparent)}
 #nbar .ntools button{flex:none;width:42px;height:42px;border:0;border-radius:999px;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0}
+#nbar .ntools button[hidden]{display:none}
+@media(max-width:430px){#nbar .ntools button{width:39px}}
 #nbar .ntools button[aria-pressed=true],#nbar .ntools button[aria-expanded=true]{background:var(--ink);color:var(--card)}
 #nbar .ntools button.cur:not([aria-expanded=true]){box-shadow:inset 0 0 0 1.5px var(--ink)}
 #nbar .nsep{flex:none;width:1.5px;height:26px;background:var(--trk);margin:0 4px}
@@ -1107,6 +1109,7 @@ function drawNote(focus,caret){const n=NE.n,sums=nSums(n),hid=noteHidden(n),ned=
  NE.cur=null;NE.ta=null;if(focus!=null)editLine(focus,caret);else nbarOff();nState()}
 function touchNote(bump){NE.n.upd=Date.now();save();if(bump!==false){const w=$('#nWhen');if(w){const d=new Date();w.textContent=`แก้ล่าสุด ${d.getDate()} ${ML[d.getMonth()]} ${d.getFullYear()+543} เวลา ${pad(d.getHours())}:${pad(d.getMinutes())}`}}}
 const NPFX=[[/^\s*[-–—•·*]\s*\[\s*[xX✓]\s*\]\s+/,'chk',1],[/^\s*[-–—•·*]?\s*\[\s*\]\s+/,'chk',0],[/^\s*[☐□]\s*/,'chk',0],[/^\s*[☑✅]\s*/,'chk',1],[/^\s*##\s+/,'h2'],[/^\s*#\s+/,'h1'],[/^\s*[•·*]\s+/,'li',0,'d'],[/^\s*[-–—]\s+/,'li'],[/^\s*\d{1,2}[.)]\s+/,'li',0,'n']];
+function nParseB(x){const m=/^\s*>\s?/.exec(x),q=nParse(m?x.slice(m[0].length):x);if(m)q.bx=1;return q}
 function nParse(x){for(const[re,t,c,ls]of NPFX)if(re.test(x))return{t,x:x.replace(re,''),c,ls};return{t:'p',x}}
 function editLine(i,caret){const n=NE.n,row=$(`#ned [data-i="${i}"]`);if(!row)return;
  if(NE.cur!=null&&NE.cur!==i)commitLine();
@@ -1125,7 +1128,7 @@ function editLine(i,caret){const n=NE.n,row=$(`#ned [data-i="${i}"]`);if(!row)re
   if(e.key==='ArrowUp'&&s===0&&i>0){e.preventDefault();const hid=noteHidden(n);let p=i-1;while(p>0&&hid[p])p--;editLine(p,null);return}
   if(e.key==='ArrowDown'&&s===ta.value.length){const hid=noteHidden(n);let q=i+1;while(q<n.lines.length&&hid[q])q++;if(q<n.lines.length){e.preventDefault();editLine(q,0)}}};
  ta.onpaste=e=>{const raw=(e.clipboardData||window.clipboardData).getData('text');if(!raw)return;const txt=nNorm(raw);if(!/\n/.test(txt)){if(txt!==raw){e.preventDefault();const s=ta.selectionStart,en=ta.selectionEnd;ta.value=ta.value.slice(0,s)+txt+ta.value.slice(en);try{ta.setSelectionRange(s+txt.length,s+txt.length)}catch(er){}ta.oninput()}return}e.preventDefault();const s=ta.selectionStart,en=ta.selectionEnd,parts=txt.replace(/\r/g,'').split('\n');
-  const first=parts.shift();ta.value=ta.value.slice(0,s)+first+ta.value.slice(en);insertLines(i,ta.value.slice(0,s+first.length),parts,ta.value.slice(s+first.length))};
+  let first=parts.shift();const l0=NE.n.lines[i];if(i>0&&!(ta.value.slice(0,s)+ta.value.slice(en))){const q=nParseB(first);if(q.t!=='p'||q.bx){l0.t=q.t;delete l0.c;delete l0.ls;if(q.c)l0.c=1;if(q.ls)l0.ls=q.ls;if(q.bx)l0.bx=1;first=q.x}}ta.value=ta.value.slice(0,s)+first+ta.value.slice(en);insertLines(i,ta.value.slice(0,s+first.length),parts,ta.value.slice(s+first.length))};
  ta.onblur=()=>setTimeout(()=>{if(NE&&NE.ta===ta&&ta.isConnected&&document.activeElement!==ta){commitLine();nbarOff()}},0);nState();setTimeout(nKeep,350)}
 // Enter inside **bold** / ~~strike~~ / ==highlight==: close the mark on this line and reopen it on the next
 function nSplitMarks(before,after){for(const mk of['**','~~']){if((before.split(mk).length-1)%2){before+=mk;after=after===mk?'':mk+after}}
@@ -1142,13 +1145,19 @@ const NI={aa:'<span class="nt-aa">Aa</span>',b:'<span class="nt-b">B</span>',s:'
  ok:nsv('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
  h1:'<span style="font:800 18px var(--sans)">H</span>',h2:'<span style="font:700 14px var(--sans)">H</span>',p:'<span style="font:500 14px var(--sans)">Aa</span>'};
 const NHL=[['y','เหลือง'],['g','เขียว'],['p','ชมพู'],['b','ฟ้า']];
+NI.cp=nsv('<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V6.5a2.5 2.5 0 0 0-2.5-2.5H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2"/>');
+// note lines -> text the note can read back on paste (# ## - [ ] 1. • and > for a box)
+function nMd(n,a,b){let c=0;return n.lines.slice(a,b).map((l,k)=>{const i=a+k;if(l.t==='li'&&l.ls==='n')c++;else c=0;
+ const p=i===0?'':(l.bx?'> ':'')+(l.t==='h1'?'# ':l.t==='h2'?'## ':l.t==='li'?(l.ls==='n'?c+'. ':l.ls==='d'?'• ':'- '):l.t==='chk'?(l.c?'- [x] ':'- [ ] '):'');return p+(l.x||'').replace(NMK,'')}).join('\n')}
+async function nCopySec(){const i=NE&&NE.cur,ta=NE&&NE.ta;if(!i||!ta)return;const n=NE.n,l=n.lines[i];if(l.t!=='h1'&&l.t!=='h2')return;l.x=ta.value;let e=i+1;while(e<n.lines.length){const u=n.lines[e].t;if(u==='h1'||(u==='h2'&&l.t==='h2'))break;e++}
+ toast(await copyText(nMd(n,i,e))?`คัดลอกหัวข้อแล้ว (${e-i} บรรทัด)`:'คัดลอกไม่ได้')}
 function nbarEl(){let b=$('#nbar');if(b)return b;b=document.createElement('div');b.id='nbar';
  const B=(k,l,pop)=>`<button data-nt="${k}" aria-label="${l}"${pop?' aria-haspopup="true" aria-expanded="false"':' aria-pressed="false"'}>${NI[k]}</button>`;
- b.innerHTML=`<div class="ntw"><div class="ntools" role="toolbar" aria-label="จัดรูปแบบ">${B('aa','ขนาดตัวอักษร',1)}${B('list','รายการ',1)}${B('chk','ติ๊ก')}${B('b','ตัวหนา')}${B('hl','ไฮไลต์',1)}${B('s','ขีดฆ่า')}<span class="nsep"></span>${B('box','กล่อง')}</div></div><button class="nok" data-nt="done" aria-label="เสร็จ">${NI.ok}</button><div class="npop" hidden></div>`;
+ b.innerHTML=`<div class="ntw"><div class="ntools" role="toolbar" aria-label="จัดรูปแบบ">${B('aa','ขนาดตัวอักษร',1)}${B('list','รายการ',1)}${B('chk','ติ๊ก')}${B('b','ตัวหนา')}${B('hl','ไฮไลต์',1)}${B('s','ขีดฆ่า')}<span class="nsep"></span>${B('box','กล่อง')}<button data-nt="sec" aria-label="คัดลอกทั้งหัวข้อ" hidden>${NI.cp}</button></div></div><button class="nok" data-nt="done" aria-label="เสร็จ">${NI.ok}</button><div class="npop" hidden></div>`;
  document.body.appendChild(b);
  const keep=e=>{if(e.target.closest('button'))e.preventDefault()};b.addEventListener('pointerdown',keep);b.addEventListener('mousedown',keep);
  b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.pick!=null){nPick(x.dataset.pop,x.dataset.pick);return}
-  const t=x.dataset.nt;if(t==='done'){noteDone();return}if(NE&&NE.cur===0)return;if(t==='aa'||t==='list'||t==='hl')nPop(t,x);else{nPopClose();noteTool(t)}});
+  const t=x.dataset.nt;if(t==='done'){noteDone();return}if(NE&&NE.cur===0)return;if(t==='aa'||t==='list'||t==='hl')nPop(t,x);else if(t==='sec'){nPopClose();nCopySec()}else{nPopClose();noteTool(t)}});
  const sc=b.querySelector('.ntools');sc.addEventListener('scroll',()=>nEdge(sc),{passive:true});
  if(!window.__nvv){window.__nvv=1;if(window.visualViewport){visualViewport.addEventListener('resize',nPos);visualViewport.addEventListener('scroll',nPos)}window.addEventListener('scroll',nPos,{passive:true});
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('#nbar'))nPopClose()},true);let tp=[];document.addEventListener('pointerup',e=>{if(!e.target.closest('#nWhen'))return;const t=Date.now();tp=tp.filter(x=>t-x<900);tp.push(t);if(tp.length>=4){tp=[];nDbgToggle()}})}
@@ -1197,7 +1206,7 @@ function nToggle(open,close,W){const ta=NE&&NE.ta;if(!ta)return;const l=NE.n.lin
  else{const bo=v.slice(Math.max(0,s-open.length),s),ac=v.slice(e,e+close.length);if(bo===open&&ac===close){nv=v.slice(0,s-open.length)+v.slice(s,e)+v.slice(e+close.length);c1=s-open.length;c2=e-open.length}else{nv=v.slice(0,s)+open+v.slice(s,e)+close+v.slice(e);c1=s+open.length;c2=e+open.length}}
  ta.value=nv;l.x=nv;try{ta.setSelectionRange(c1,c2)}catch(er){}touchNote();refreshSums();if(NE.fit)NE.fit();nState()}
 function noteDone(){const ta=NE&&NE.ta;commitLine();nbarOff();if(ta)ta.blur();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
-function insertLines(i,headText,parts,tailText){const n=NE.n,l=n.lines[i];l.x=headText;const add=parts.map(p=>{const q=nParse(p);return{id:uid(),t:q.t,x:q.x,...(q.c?{c:1}:{}),...(q.ls?{ls:q.ls}:{}),...(l.bx?{bx:1}:{})}});
+function insertLines(i,headText,parts,tailText){const n=NE.n,l=n.lines[i];l.x=headText;const add=parts.map(p=>{const q=nParseB(p);return{id:uid(),t:q.t,x:q.x,...(q.c?{c:1}:{}),...(q.ls?{ls:q.ls}:{}),...(l.bx||q.bx?{bx:1}:{})}});
  const last=add[add.length-1],caret=last.x.length;last.x+=tailText;n.lines.splice(i+1,0,...add);touchNote();drawNote(i+add.length,caret)}
 function commitLine(){nPopClose();if(!NE||NE.cur==null)return;{const l=NE.n.lines[NE.cur],c=nNorm(l.x);if(c!==l.x){l.x=c;save()}}const i=NE.cur,row=$(`#ned [data-i="${i}"]`);NE.cur=null;NE.ta=null;if(!row)return;
  const n=NE.n,sums=nSums(n),hid=noteHidden(n),tmp=document.createElement('div');tmp.innerHTML=rowHTML(n,i,sums,hid,noteNums(n));const nr=tmp.firstElementChild;if(!nr)return;
@@ -1209,7 +1218,7 @@ function refreshSums(){const n=NE.n,sums=nSums(n);n.lines.forEach((l,i)=>{if(l.t
 function nState(){const b=$('#nbar');if(!b)return;b.style.setProperty('--nhl',`var(--hl-${S.set.nhl||'y'})`);const l=NE&&NE.cur!=null&&NE.cur>0?NE.n.lines[NE.cur]:null,ta=NE&&NE.ta;
  const inside=mk=>{if(!ta)return false;const v=ta.value,c=ta.selectionStart;return (v.slice(0,c).split(mk).length-1)%2===1||(v.startsWith(mk)&&v.endsWith(mk)&&v.length>=mk.length*2&&c===v.length)};
  const st={chk:!!l&&l.t==='chk',b:!!l&&inside('**'),s:!!l&&inside('~~'),box:!!l&&!!l.bx};
- b.querySelectorAll('.ntools [aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',!!st[x.dataset.nt]));
+ const sb=b.querySelector('[data-nt=sec]');if(sb)sb.hidden=!(l&&(l.t==='h1'||l.t==='h2'));b.querySelectorAll('.ntools [aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',!!st[x.dataset.nt]));
  b.querySelectorAll('.ntools [aria-haspopup]').forEach(x=>x.classList.toggle('cur',!!l&&(x.dataset.nt==='aa'?(l.t==='h1'||l.t==='h2'):x.dataset.nt==='list'?l.t==='li':false)))}
 function noteTool(t){if(!NE||NE.cur==null){toast('แตะบรรทัดที่จะเปลี่ยนก่อน');return}const i=NE.cur,l=NE.n.lines[i],ta=NE.ta;if(!ta||i===0)return;
  if(t==='b')return nToggle('**','**',/^(\*\*)([\s\S]*)\*\*$/);
@@ -1220,7 +1229,7 @@ function noteTool(t){if(!NE||NE.cur==null){toast('แตะบรรทัดท
 function noteMenu(){const n=NE.n;sheet(`<h3>${esc(noteTitle(n))}</h3><button class="btn wide" id="nmPin">${svg('star','s')}${n.pin?'เลิกปักหมุด':'ปักหมุด'}</button><label class="chk" style="border:0;padding:4px 0"><input type="checkbox" id="nmMoney" ${n.nomoney?'':'checked'}><span class="tm"><span class="tn" style="display:block">นับยอดเงินในโน้ตนี้</span><span class="ts" style="display:block">ยอดชิดขวาและยอดรวมใต้หัวข้อ ปิดไว้สำหรับโน้ตทั่วไป เช่น แผนเที่ยว ส่วนสูตรที่ใส่ = ยังคำนวณให้เสมอ</span></span></label><button class="btn wide" id="nmCopy">คัดลอกข้อความทั้งหมด</button><button class="btn wide danger" id="nmDel">${svg('trash','s')}ลบโน้ต</button>`);
  $('#nmPin').onclick=()=>{n.pin=n.pin?0:1;save();closeSheet();const b=$('#nPin');if(b)b.setAttribute('aria-pressed',!!n.pin);toast(n.pin?'ปักหมุดแล้ว':'เลิกปักหมุดแล้ว')};
  $('#nmMoney').onchange=e=>{if(e.target.checked)delete n.nomoney;else n.nomoney=1;e.target.defaultChecked=e.target.checked;touchNote(false);drawNote();toast(n.nomoney?'ปิดการนับยอดเงินในโน้ตนี้แล้ว':'เปิดการนับยอดเงินในโน้ตนี้แล้ว')};
- $('#nmCopy').onclick=async()=>{const num=noteNums(n),txt=n.lines.map((l,i)=>(i===0?'':l.t==='h1'?'# ':l.t==='h2'?'## ':l.t==='li'?(l.ls==='n'?(num[i]||1)+'. ':l.ls==='d'?'• ':'- '):l.t==='chk'?(l.c?'- [x] ':'- [ ] '):'')+(l.x||'').replace(NMK,'')).join('\n');closeSheet();toast(await copyText(txt)?'คัดลอกแล้ว':'คัดลอกไม่ได้')};
+ $('#nmCopy').onclick=async()=>{const txt=nMd(n,0,n.lines.length);closeSheet();toast(await copyText(txt)?'คัดลอกแล้ว':'คัดลอกไม่ได้')};
  $('#nmDel').onclick=()=>{const idx=S.notes.indexOf(n);S.notes.splice(idx,1);NE=null;save();closeSheet();location.hash='#notes';toast('ลบโน้ตแล้ว','เลิกทำ',()=>{S.notes.splice(idx,0,n);save();render()})}}
 function noteNew(){const n={id:'n'+uid(),pin:0,upd:Date.now(),lines:[{id:uid(),t:'p',x:''}]};S.notes.push(n);save();location.hash='#note?'+n.id;render()}
 VIEWS.notes=vNotes;VIEWS.note=vNote;ACT.noteNew=noteNew;
