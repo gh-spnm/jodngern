@@ -248,7 +248,6 @@ mark{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-break:
 #nbar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;display:none;align-items:center;gap:8px;max-width:520px;margin:0 auto}
 #nbar.on{display:flex}#nbar.kb{bottom:6px}
 #nbar.line{position:absolute;bottom:auto;z-index:8}
-#nbar.abs{position:absolute;bottom:auto}
 #nbar.noko .nok{display:none}
 #nbar.down .npop{bottom:auto;top:calc(100% + 8px)}
 #nbar .ntw{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.10)}
@@ -1156,7 +1155,7 @@ function nbarEl(){let b=$('#nbar');if(b)return b;b=document.createElement('div')
 // where the keyboard can't be measured (inside the Claude app's artifact viewer, or a browser that
 // doesn't report it) the bar floats right above the line being typed instead of at the bottom
 let NFALL=false;const nLineMode=()=>NFALL||window.self!==window.top;
-function nbarOn(i){const b=nbarEl();b.classList.add('on');if(!NTK&&matchMedia('(pointer:coarse)').matches)NTK=requestAnimationFrame(nTrack);b.classList.toggle('ttl',i===0);document.body.classList.add('nedit');nPos();nEdge(b.querySelector('.ntools'));
+function nbarOn(i){const b=nbarEl();b.classList.add('on');b.classList.toggle('ttl',i===0);document.body.classList.add('nedit');nPos();nEdge(b.querySelector('.ntools'));
  if(!nLineMode()&&window.visualViewport&&matchMedia('(pointer:coarse)').matches)setTimeout(()=>{const vv=visualViewport;if(NE&&NE.ta&&document.activeElement===NE.ta&&window.innerHeight-(vv.height+vv.offsetTop)<60&&vv.height>screen.height*.8){NFALL=true;nPos()}},800)}
 function nbarOff(){const b=$('#nbar');if(b)b.classList.remove('on');nPopClose();document.body.classList.remove('nedit')}
 let NTK=0,NKEY='';
@@ -1167,11 +1166,7 @@ function nPos(){const b=$('#nbar');if(!b||!b.classList.contains('on'))return;
  if(NFALL&&window.visualViewport&&window.innerHeight-(visualViewport.height+visualViewport.offsetTop)>60)NFALL=false;/* keyboard turned out to be measurable after all */
  if(nLineMode()){b.classList.add('line');b.classList.remove('kb');b.style.transform='';const row=NE&&NE.cur!=null&&$(`#ned [data-i="${NE.cur}"]`);if(!row)return;const r=row.getBoundingClientRect(),h=b.offsetHeight||52,above=r.top-h-8>=8,top=(above?r.top-h-8:r.bottom+8)+window.scrollY;b.style.top=top+'px';b.classList.toggle('down',top-window.scrollY<330);return}
  b.classList.remove('line','down');const coarse=matchMedia('(pointer:coarse)').matches;b.classList.toggle('noko',coarse);const vv=window.visualViewport;const off=vv?Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)):0;b.classList.toggle('kb',off>60);
- // iOS 26 misplaces position:fixed elements once the page scrolls with the keyboard up, so on touch
- // screens with the keyboard open the bar is placed in page coordinates from the visual viewport instead.
- // 62 = room for iOS's own ∧∨✓ bar, which sits over the keyboard but isn't counted in visualViewport.
- if(coarse&&vv&&off>60){const pt=vv.pageTop!=null?vv.pageTop:window.scrollY+vv.offsetTop,h=b.offsetHeight||52;b.classList.add('abs');b.style.transform='';b.style.top=Math.round(pt+vv.height-h-6-62)+'px';return}
- b.classList.remove('abs');b.style.top='';b.style.transform=off?`translateY(${-off}px)`:''}
+ const lift=off>60&&coarse?62:0;/* iOS draws its own ∧∨✓ bar over the keyboard, not counted in visualViewport */b.style.top='';b.style.transform=off?`translateY(${-(off+lift)}px)`:''}
 function nEdge(sc){if(!sc)return;sc.classList.toggle('nfl',sc.scrollLeft>4);sc.classList.toggle('nfr',sc.scrollLeft+sc.clientWidth<sc.scrollWidth-4)}
 // keep the line being typed above the bar
 function nKeep(){const ta=NE&&NE.ta,b=$('#nbar');if(!ta||!b||!b.classList.contains('on'))return;nPos();if(nLineMode())return;const r=ta.getBoundingClientRect(),lim=b.getBoundingClientRect().top-12;if(r.bottom>lim)window.scrollBy(0,r.bottom-lim)}
