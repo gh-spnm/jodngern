@@ -273,6 +273,7 @@ mark{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-break:
 .nl2.bx{background:var(--bxc);margin-left:-12px;margin-right:-12px;padding:0 12px;box-shadow:0 1px 0 var(--bxc)}
 .nl2.bx-a{border-radius:12px 12px 0 0;padding-top:6px;margin-top:6px}.nl2.bx-z{border-radius:0 0 12px 12px;padding-bottom:6px;margin-bottom:6px;box-shadow:none}.nl2.bx-a.bx-z{border-radius:12px}
 .nl2.bx .lv,.nl2.bx textarea{font-family:var(--mono);font-size:16px}
+.nl2.bx .lv{font-size:13px;padding:3px 0;min-height:28px}/* edit field stays 16px: iOS zooms the page on smaller inputs */
 .ndash.nnum{width:24px;font:500 15px var(--mono);text-align:right;padding-right:2px}
 .ned{position:relative;display:flex;flex-direction:column;gap:1px;padding-bottom:45vh;min-height:50vh}
 .nl2{display:flex;align-items:flex-start;gap:8px}
@@ -283,8 +284,10 @@ mark{color:inherit;border-radius:4px;padding:0 2px;-webkit-box-decoration-break:
 .nl2.t-h1{margin-top:10px}
 .nl2.t-h2 .lv,.nl2.t-h2 textarea{font-size:17px;font-weight:800}
 .nl2.t-h2{margin-top:6px}
-.ncar{position:relative;width:28px;height:36px;flex:none;border:0;background:none;color:var(--mut);font-size:20px;font-weight:700;padding:0;line-height:1}
+.ncar{position:relative;width:28px;height:36px;flex:none;border:0;background:none;color:var(--mut);font-size:22px;font-weight:700;padding:0;line-height:1;transition:transform .15s}
+.ncar.op{transform:rotate(90deg)}
 .nl2.t-h1 .ncar{height:40px}
+.nl2.t-h2{margin-left:16px;border-radius:10px}.nl2.t-h2.ex{background:rgba(0,0,0,.045);padding-right:8px}.nl2.sub{margin-left:16px}
 .ndash{width:14px;flex:none;color:var(--mut);padding-top:5px;text-align:center;line-height:1.5}
 .nck::after,.ncar::after{content:"";position:absolute;inset:-8px}
 .nck{position:relative;width:24px;height:24px;flex:none;margin-top:6px;border:1.5px solid var(--ink);border-radius:6px;background:var(--card);color:var(--card);font-size:14px;font-weight:800;padding:0;display:grid;place-items:center}
@@ -1089,14 +1092,16 @@ function noteHidden(n){const hid=[];let lvl=0;n.lines.forEach((l,i)=>{const v=l.
 function noteNums(n){const hid=noteHidden(n),num=[];let c=0;n.lines.forEach((l,i)=>{if(hid[i])return;if(l.t==='li'&&l.ls==='n')num[i]=++c;else c=0});return num}
 function rowHTML(n,i,sums,hid,num){const l=n.lines[i],t=i===0?'title':l.t;if(hid[i])return'';num=num||noteNums(n);
  let bx='';if(i>0&&l.bx){let p=i-1;while(p>0&&hid[p])p--;let q=i+1;while(q<n.lines.length&&hid[q])q++;bx=' bx'+(p>0&&n.lines[p].bx?'':' bx-a')+(q<n.lines.length&&n.lines[q].bx?'':' bx-z')}
- const lead=t==='h1'||t==='h2'?`<button class="ncar" data-fold="${i}" aria-label="${l.f?'กางหัวข้อ':'พับหัวข้อ'}" aria-expanded="${!l.f}">${l.f?'›':'⌄'}</button>`:t==='li'?(l.ls==='n'?`<span class="ndash nnum">${num[i]||1}.</span>`:`<span class="ndash">${l.ls==='d'?'•':'–'}</span>`):t==='chk'?`<button class="nck" data-ck="${i}" role="checkbox" aria-checked="${!!l.c}" aria-label="ติ๊ก">${l.c?'✓':''}</button>`:'';
+ const lead=t==='h1'||t==='h2'?`<button class="ncar${l.f?'':' op'}" data-fold="${i}" aria-label="${l.f?'กางหัวข้อ':'พับหัวข้อ'}" aria-expanded="${!l.f}">›</button>`:t==='li'?(l.ls==='n'?`<span class="ndash nnum">${num[i]||1}.</span>`:`<span class="ndash">${l.ls==='d'?'•':'–'}</span>`):t==='chk'?`<button class="nck" data-ck="${i}" role="checkbox" aria-checked="${!!l.c}" aria-label="ติ๊ก">${l.c?'✓':''}</button>`:'';
  let end='';if(t==='h1'||t==='h2'){const v=sums[i];if(v)end=`<span class="nchip" data-sum="${i}">${t==='h1'?'รวม ':''}฿${money(v)}</span>`}
  else if((t==='li'||t==='chk')&&!n.nomoney){const a=nAmount(l.x||'');if(a)end=`<span class="nam">${money(a.v)}</span>`}
- return`<div class="nl2 t-${t}${l.c?' done':''}${bx}" data-i="${i}">${lead}<div class="lv">${nLineHTML(l,i,n.nomoney)}</div>${end}</div>`}
+ let sec='';if((t==='h1'||t==='h2')&&!l.f)sec=' ex';else if(i>0&&t!=='h1'&&t!=='h2'&&!l.bx){let p=i-1;while(p>0&&n.lines[p].t!=='h1'&&n.lines[p].t!=='h2')p--;if(p>0&&n.lines[p].t==='h2')sec=' sub'}
+ return`<div class="nl2 t-${t}${l.c?' done':''}${bx}${sec}" data-i="${i}">${lead}<div class="lv">${nLineHTML(l,i,n.nomoney)}</div>${end}</div>`}
 function drawNote(focus,caret){const n=NE.n,sums=nSums(n),hid=noteHidden(n),ned=$('#ned');if(!ned)return;
  const num=noteNums(n);ned.innerHTML=n.lines.map((_,i)=>rowHTML(n,i,sums,hid,num)).join('');
  ned.querySelectorAll('.lv').forEach(el=>el.onclick=()=>editLine(+el.parentNode.dataset.i,null));
  ned.querySelectorAll('[data-fold]').forEach(b=>b.onclick=e=>{e.stopPropagation();const l=n.lines[+b.dataset.fold];l.f=l.f?0:1;touchNote(false);drawNote()});
+ ned.querySelectorAll('.nl2.t-h1,.nl2.t-h2').forEach(r=>r.onclick=e=>{if(e.target.closest('.lv,textarea'))return;const l=n.lines[+r.dataset.i];l.f=l.f?0:1;touchNote(false);drawNote()});
  ned.querySelectorAll('[data-ck]').forEach(b=>b.onclick=e=>{e.stopPropagation();const l=n.lines[+b.dataset.ck];l.c=l.c?0:1;touchNote(false);drawNote()});
  NE.cur=null;NE.ta=null;if(focus!=null)editLine(focus,caret);else nbarOff();nState()}
 function touchNote(bump){NE.n.upd=Date.now();save();if(bump!==false){const w=$('#nWhen');if(w){const d=new Date();w.textContent=`แก้ล่าสุด ${d.getDate()} ${ML[d.getMonth()]} ${d.getFullYear()+543} เวลา ${pad(d.getHours())}:${pad(d.getMinutes())}`}}}
@@ -1154,8 +1159,9 @@ function nbarOn(i){const b=nbarEl();b.classList.add('on');b.classList.toggle('tt
  if(!nLineMode()&&window.visualViewport&&matchMedia('(pointer:coarse)').matches)setTimeout(()=>{const vv=visualViewport;if(NE&&NE.ta&&document.activeElement===NE.ta&&window.innerHeight-(vv.height+vv.offsetTop)<60&&vv.height>screen.height*.8){NFALL=true;nPos()}},800)}
 function nbarOff(){const b=$('#nbar');if(b)b.classList.remove('on');nPopClose();document.body.classList.remove('nedit')}
 function nPos(){const b=$('#nbar');if(!b||!b.classList.contains('on'))return;
+ if(NFALL&&window.visualViewport&&window.innerHeight-(visualViewport.height+visualViewport.offsetTop)>60)NFALL=false;/* keyboard turned out to be measurable after all */
  if(nLineMode()){b.classList.add('line');b.classList.remove('kb');b.style.transform='';const row=NE&&NE.cur!=null&&$(`#ned [data-i="${NE.cur}"]`);if(!row)return;const r=row.getBoundingClientRect(),h=b.offsetHeight||52,above=r.top-h-8>=8,top=(above?r.top-h-8:r.bottom+8)+window.scrollY;b.style.top=top+'px';b.classList.toggle('down',top-window.scrollY<330);return}
- b.classList.remove('line','down');b.style.top='';b.classList.toggle('noko',matchMedia('(pointer:coarse)').matches);const vv=window.visualViewport;const off=vv?Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)):0;b.classList.toggle('kb',off>60);b.style.transform=off?`translateY(${-off}px)`:''}
+ b.classList.remove('line','down');b.style.top='';b.classList.toggle('noko',matchMedia('(pointer:coarse)').matches);const vv=window.visualViewport;const off=vv?Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)):0;b.classList.toggle('kb',off>60);const lift=off>60&&matchMedia('(pointer:coarse)').matches?62:0;/* iOS draws its own ∧∨✓ bar over the keyboard, not counted in visualViewport */b.style.transform=off?`translateY(${-(off+lift)}px)`:''}
 function nEdge(sc){if(!sc)return;sc.classList.toggle('nfl',sc.scrollLeft>4);sc.classList.toggle('nfr',sc.scrollLeft+sc.clientWidth<sc.scrollWidth-4)}
 // keep the line being typed above the bar
 function nKeep(){const ta=NE&&NE.ta,b=$('#nbar');if(!ta||!b||!b.classList.contains('on'))return;nPos();if(nLineMode())return;const r=ta.getBoundingClientRect(),lim=b.getBoundingClientRect().top-12;if(r.bottom>lim)window.scrollBy(0,r.bottom-lim)}
@@ -1182,7 +1188,7 @@ function insertLines(i,headText,parts,tailText){const n=NE.n,l=n.lines[i];l.x=he
  const last=add[add.length-1],caret=last.x.length;last.x+=tailText;n.lines.splice(i+1,0,...add);touchNote();drawNote(i+add.length,caret)}
 function commitLine(){nPopClose();if(!NE||NE.cur==null)return;{const l=NE.n.lines[NE.cur],c=nNorm(l.x);if(c!==l.x){l.x=c;save()}}const i=NE.cur,row=$(`#ned [data-i="${i}"]`);NE.cur=null;NE.ta=null;if(!row)return;
  const n=NE.n,sums=nSums(n),hid=noteHidden(n),tmp=document.createElement('div');tmp.innerHTML=rowHTML(n,i,sums,hid,noteNums(n));const nr=tmp.firstElementChild;if(!nr)return;
- row.replaceWith(nr);nr.querySelector('.lv').onclick=()=>editLine(i,null);const fb=nr.querySelector('[data-fold]');if(fb)fb.onclick=e=>{e.stopPropagation();const l=n.lines[i];l.f=l.f?0:1;touchNote(false);drawNote()};
+ row.replaceWith(nr);nr.querySelector('.lv').onclick=()=>editLine(i,null);if(nr.classList.contains('t-h1')||nr.classList.contains('t-h2'))nr.onclick=e=>{if(e.target.closest('.lv,textarea'))return;const l=n.lines[i];l.f=l.f?0:1;touchNote(false);drawNote()};const fb=nr.querySelector('[data-fold]');if(fb)fb.onclick=e=>{e.stopPropagation();const l=n.lines[i];l.f=l.f?0:1;touchNote(false);drawNote()};
  const cb=nr.querySelector('[data-ck]');if(cb)cb.onclick=e=>{e.stopPropagation();const l=n.lines[i];l.c=l.c?0:1;touchNote(false);drawNote()};refreshSums();nState()}
 function refreshSums(){const n=NE.n,sums=nSums(n);n.lines.forEach((l,i)=>{if(l.t!=='h1'&&l.t!=='h2')return;const row=$(`#ned [data-i="${i}"]`);if(!row)return;let c=row.querySelector('.nchip');const v=sums[i];
   if(!v){if(c)c.remove();return}if(!c){c=document.createElement('span');c.className='nchip';row.appendChild(c)}c.textContent=`${l.t==='h1'?'รวม ':''}฿${money(v)}`});
